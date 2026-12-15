@@ -4,6 +4,22 @@ import {
     CollapseIcon,
     MenuIcon,
 } from '@/components/lms/icons';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetFooter,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
 import { index as absensiIndex } from '@/routes/admin/absensi';
@@ -45,7 +61,7 @@ import {
     RiSettings3Line,
 } from '@remixicon/react';
 import type { ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type AdminNavId =
     | 'dashboard'
@@ -127,9 +143,6 @@ export function LmsLayout({
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [dismissedFlash, setDismissedFlash] = useState<string | null>(null);
     const [networkError, setNetworkError] = useState<string | null>(null);
-
-    const mobileTriggerRef = useRef<HTMLButtonElement>(null);
-    const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
     const resolvedActiveNav = resolveActiveNavId(activeNav);
     const semesterQuery = { query: { semester } };
@@ -359,29 +372,6 @@ export function LmsLayout({
             stopHttpListener();
         };
     }, []);
-
-    useEffect(() => {
-        if (!mobileMenuOpen) {
-            return;
-        }
-
-        drawerCloseRef.current?.focus();
-
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                setMobileMenuOpen(false);
-                mobileTriggerRef.current?.focus();
-            }
-        };
-
-        document.addEventListener('keydown', handleKeyDown);
-        return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [mobileMenuOpen]);
-
-    const closeMobileDrawer = () => {
-        setMobileMenuOpen(false);
-        mobileTriggerRef.current?.focus();
-    };
 
     const activeFlashText = flash?.success ?? flash?.error ?? null;
     const isFlashError = !flash?.success && Boolean(flash?.error);
@@ -665,7 +655,6 @@ export function LmsLayout({
                     <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 bg-shell/95 px-4 py-3.5 backdrop-blur-xs sm:px-6 lg:static lg:bg-shell lg:px-2 lg:py-5 lg:backdrop-blur-none">
                         <div className="flex items-center gap-3">
                             <button
-                                ref={mobileTriggerRef}
                                 type="button"
                                 onClick={() => setMobileMenuOpen(true)}
                                 aria-expanded={mobileMenuOpen}
@@ -683,29 +672,30 @@ export function LmsLayout({
 
                         <div className="flex flex-wrap items-center gap-2.5">
                             <div className="flex items-center">
-                                <label
-                                    htmlFor="semester-select"
-                                    className="sr-only"
-                                >
-                                    Pilih semester tahun ajaran
-                                </label>
-                                <select
-                                    id="semester-select"
+                                <Select
                                     value={semester}
-                                    onChange={(event) =>
-                                        onSemesterChange(
-                                            event.target.value as Semester,
-                                        )
+                                    onValueChange={(value) =>
+                                        onSemesterChange(value as Semester)
                                     }
-                                    className="min-h-11 rounded-xl border border-border-control bg-card px-3.5 py-2 text-sm font-medium text-ink transition-colors duration-150 hover:bg-canvas"
                                 >
-                                    <option value="genap">
-                                        Semester Genap 2025/2026
-                                    </option>
-                                    <option value="ganjil">
-                                        Semester Ganjil 2025/2026
-                                    </option>
-                                </select>
+                                    <SelectTrigger
+                                        id="semester-select"
+                                        aria-label="Pilih semester tahun ajaran"
+                                        className="h-11 min-w-52 bg-card"
+                                    >
+                                        <SelectValue placeholder="Pilih semester" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectGroup>
+                                            <SelectItem value="genap">
+                                                Semester Genap 2025/2026
+                                            </SelectItem>
+                                            <SelectItem value="ganjil">
+                                                Semester Ganjil 2025/2026
+                                            </SelectItem>
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
                             </div>
 
                             {headerAction}
@@ -780,57 +770,41 @@ export function LmsLayout({
                 </div>
             </div>
 
-            {mobileMenuOpen && (
-                <div className="fixed inset-0 z-50 flex lg:hidden">
-                    <div
-                        aria-hidden="true"
-                        onClick={closeMobileDrawer}
-                        className="fixed inset-0 bg-ink/45"
-                    />
-                    <div
-                        id="mobile-nav-drawer"
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label="Menu navigasi LMS Sekolah"
-                        className="relative z-10 flex max-h-dvh w-72 max-w-[85vw] flex-col justify-between gap-4 overflow-y-auto bg-shell p-5 shadow-xl"
-                    >
-                        <div className="flex flex-col gap-6">
-                            <div className="flex items-center justify-between gap-3">
-                                <div className="flex items-center gap-2.5">
-                                    <img
-                                        src="/images/logo.png"
-                                        alt="Logo LMS Sekolah"
-                                        className="size-9 shrink-0 object-contain"
-                                    />
-                                    <div>
-                                        <p className="text-base leading-tight font-bold text-ink">
-                                            LMS Sekolah
-                                        </p>
-                                        <p className="text-xs text-ink-muted">
-                                            TA 2025/2026
-                                        </p>
-                                    </div>
+            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+                <SheetContent
+                    id="mobile-nav-drawer"
+                    side="left"
+                    className="flex w-72 max-w-[85vw] flex-col justify-between gap-4 overflow-y-auto bg-shell p-5"
+                >
+                    <div className="flex flex-col gap-6">
+                        <SheetHeader className="p-0">
+                            <div className="flex items-center gap-2.5 pr-8">
+                                <img
+                                    src="/images/logo.png"
+                                    alt="Logo LMS Sekolah"
+                                    className="size-9 shrink-0 object-contain"
+                                />
+                                <div>
+                                    <SheetTitle className="text-base leading-tight font-bold text-ink">
+                                        LMS Sekolah
+                                    </SheetTitle>
+                                    <SheetDescription className="text-xs text-ink-muted">
+                                        TA 2025/2026
+                                    </SheetDescription>
                                 </div>
-                                <button
-                                    ref={drawerCloseRef}
-                                    type="button"
-                                    onClick={closeMobileDrawer}
-                                    aria-label="Tutup menu navigasi"
-                                    className="flex size-11 items-center justify-center rounded-xl border border-border-control bg-card text-ink hover:bg-canvas"
-                                >
-                                    <CloseIcon className="size-5" />
-                                </button>
                             </div>
+                        </SheetHeader>
 
-                            {renderNavList(false, closeMobileDrawer)}
-                        </div>
+                        {renderNavList(false, () => setMobileMenuOpen(false))}
+                    </div>
 
+                    <SheetFooter className="p-0">
                         <p className="text-xs text-ink-muted">
                             Tekan Escape untuk menutup panel menu.
                         </p>
-                    </div>
-                </div>
-            )}
+                    </SheetFooter>
+                </SheetContent>
+            </Sheet>
         </div>
     );
 }

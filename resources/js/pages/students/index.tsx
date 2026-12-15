@@ -1,13 +1,27 @@
-import { Head, router } from '@inertiajs/react';
-import { useState } from 'react';
-import { PlusIcon, SearchIcon } from '@/components/lms/icons';
 import { QuickEntryModal } from '@/components/lms/quick-entry-modal';
 import { StatusBadge } from '@/components/lms/status-badge';
 import { StudentDetailModal } from '@/components/lms/student-detail-modal';
+import { Button } from '@/components/ui/button';
+import {
+    InputGroup,
+    InputGroupAddon,
+    InputGroupInput,
+} from '@/components/ui/input-group';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { LmsLayout } from '@/layouts/lms-layout';
 import { formatNumber } from '@/lib/format';
 import { index as studentsIndex } from '@/routes/admin/siswa';
 import type { ClassOption, Semester, StudentRow } from '@/types';
+import { Head, router } from '@inertiajs/react';
+import { RiAddLine, RiSearchLine } from '@remixicon/react';
+import { useState } from 'react';
 
 interface StudentsIndexProps {
     filters: {
@@ -92,14 +106,14 @@ export default function StudentsIndex({
                 navigateWithFilters({ semester, class_id: null })
             }
             headerAction={
-                <button
+                <Button
                     type="button"
+                    size="lg"
                     onClick={() => setCreateModalOpen(true)}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
                 >
-                    <PlusIcon className="size-4" />
-                    <span>Tambah Siswa</span>
-                </button>
+                    <RiAddLine data-icon="inline-start" />
+                    Tambah Siswa
+                </Button>
             }
         >
             <Head title="Data Siswa" />
@@ -144,9 +158,11 @@ export default function StudentsIndex({
                             <label htmlFor="student-search" className="sr-only">
                                 Cari nama atau NIS siswa
                             </label>
-                            <div className="relative flex items-center">
-                                <SearchIcon className="pointer-events-none absolute left-3.5 size-4 text-ink-muted" />
-                                <input
+                            <InputGroup>
+                                <InputGroupAddon>
+                                    <RiSearchLine />
+                                </InputGroupAddon>
+                                <InputGroupInput
                                     id="student-search"
                                     type="search"
                                     value={searchText}
@@ -154,73 +170,96 @@ export default function StudentsIndex({
                                         setSearchText(event.target.value)
                                     }
                                     placeholder="Cari nama atau NIS siswa..."
-                                    className="min-h-11 w-full rounded-xl border border-border-control bg-shell pr-3 pl-10 text-sm text-ink"
                                 />
-                            </div>
+                            </InputGroup>
                         </div>
 
                         <div className="md:col-span-3">
-                            <label
-                                htmlFor="student-class-filter"
-                                className="sr-only"
-                            >
-                                Filter kelas
-                            </label>
-                            <select
-                                id="student-class-filter"
-                                value={filters.class_id ?? ''}
-                                onChange={(event) =>
+                            <Select
+                                value={
+                                    filters.class_id !== null
+                                        ? String(filters.class_id)
+                                        : 'all'
+                                }
+                                onValueChange={(value) =>
                                     navigateWithFilters({
-                                        class_id: event.target.value
-                                            ? Number(event.target.value)
-                                            : null,
+                                        class_id:
+                                            value === 'all'
+                                                ? null
+                                                : Number(value),
                                     })
                                 }
-                                className="min-h-11 w-full rounded-xl border border-border-control bg-shell px-3 text-sm text-ink"
                             >
-                                <option value="">Semua Kelas</option>
-                                {classes.map((schoolClass) => (
-                                    <option
-                                        key={schoolClass.id}
-                                        value={schoolClass.id}
-                                    >
-                                        {schoolClass.name}
-                                    </option>
-                                ))}
-                            </select>
+                                <SelectTrigger
+                                    aria-label="Filter kelas"
+                                    className="h-11 w-full"
+                                >
+                                    <SelectValue placeholder="Semua Kelas" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="all">
+                                            Semua Kelas
+                                        </SelectItem>
+                                        {classes.map((schoolClass) => (
+                                            <SelectItem
+                                                key={schoolClass.id}
+                                                value={String(schoolClass.id)}
+                                            >
+                                                {schoolClass.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
                         </div>
 
                         <div className="md:col-span-2">
-                            <label
-                                htmlFor="student-status-filter"
-                                className="sr-only"
-                            >
-                                Filter status siswa
-                            </label>
-                            <select
-                                id="student-status-filter"
-                                value={filters.status}
-                                onChange={(event) =>
+                            <Select
+                                value={
+                                    filters.status !== ''
+                                        ? filters.status
+                                        : 'all'
+                                }
+                                onValueChange={(value) =>
                                     navigateWithFilters({
-                                        status: event.target.value,
+                                        status: value === 'all' ? '' : value,
                                     })
                                 }
-                                className="min-h-11 w-full rounded-xl border border-border-control bg-shell px-3 text-sm text-ink"
                             >
-                                <option value="">Semua Status</option>
-                                <option value="active">Aktif</option>
-                                <option value="pending">Menunggu</option>
-                                <option value="inactive">Nonaktif</option>
-                            </select>
+                                <SelectTrigger
+                                    aria-label="Filter status siswa"
+                                    className="h-11 w-full"
+                                >
+                                    <SelectValue placeholder="Semua Status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="all">
+                                            Semua Status
+                                        </SelectItem>
+                                        <SelectItem value="active">
+                                            Aktif
+                                        </SelectItem>
+                                        <SelectItem value="pending">
+                                            Menunggu
+                                        </SelectItem>
+                                        <SelectItem value="inactive">
+                                            Nonaktif
+                                        </SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
                         </div>
 
                         <div className="md:col-span-2">
-                            <button
+                            <Button
                                 type="submit"
-                                className="min-h-11 w-full rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover"
+                                size="lg"
+                                className="h-11 w-full"
                             >
                                 Terapkan
-                            </button>
+                            </Button>
                         </div>
                     </form>
 
@@ -235,8 +274,10 @@ export default function StudentsIndex({
                                 siswa baru.
                             </p>
                             <div className="mt-4 flex flex-wrap justify-center gap-2">
-                                <button
+                                <Button
                                     type="button"
+                                    variant="outline"
+                                    size="lg"
                                     onClick={() => {
                                         setSearchText('');
                                         navigateWithFilters({
@@ -245,17 +286,16 @@ export default function StudentsIndex({
                                             class_id: null,
                                         });
                                     }}
-                                    className="min-h-11 rounded-xl border border-border-control bg-card px-4 text-xs font-semibold text-ink hover:bg-canvas"
                                 >
                                     Reset Filter
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                     type="button"
+                                    size="lg"
                                     onClick={() => setCreateModalOpen(true)}
-                                    className="min-h-11 rounded-xl bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover"
                                 >
                                     Tambah Siswa
-                                </button>
+                                </Button>
                             </div>
                         </div>
                     ) : (
@@ -281,15 +321,17 @@ export default function StudentsIndex({
                                                 />
                                             </div>
                                         </div>
-                                        <button
+                                        <Button
                                             type="button"
+                                            variant="secondary"
+                                            size="sm"
                                             onClick={() =>
                                                 setSelectedStudent(student)
                                             }
-                                            className="min-h-11 shrink-0 rounded-xl bg-brand-soft px-3.5 text-xs font-semibold text-brand-hover hover:bg-brand hover:text-white"
+                                            className="shrink-0"
                                         >
                                             Detail
-                                        </button>
+                                        </Button>
                                     </li>
                                 ))}
                             </ul>
@@ -363,17 +405,18 @@ export default function StudentsIndex({
                                                     {student.enrolled_label}
                                                 </td>
                                                 <td className="py-3 text-right">
-                                                    <button
+                                                    <Button
                                                         type="button"
+                                                        variant="secondary"
+                                                        size="sm"
                                                         onClick={() =>
                                                             setSelectedStudent(
                                                                 student,
                                                             )
                                                         }
-                                                        className="min-h-11 rounded-xl bg-brand-soft px-3.5 text-xs font-semibold text-brand-hover hover:bg-brand hover:text-white"
                                                     >
                                                         Detail
-                                                    </button>
+                                                    </Button>
                                                 </td>
                                             </tr>
                                         ))}
