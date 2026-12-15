@@ -1,38 +1,60 @@
 <?php
 
 use App\Enums\StudentStatus;
+use App\Models\Kelas;
+use App\Models\Siswa;
+use Database\Seeders\LmsDataSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('admin siswa page lists, filters, creates, and updates student status', function () {
+test('admin siswa page lists, filters, creates, updates, and deletes student in database', function () {
+    $this->seed(LmsDataSeeder::class);
+
+    $schoolClass = Kelas::query()
+        ->whereHas('semester', fn ($query) => $query->where('jenis', 'genap'))
+        ->firstOrFail();
+
     $this->get(route('admin.siswa.index', ['page' => 2, 'per_page' => 25]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('students/index')
-            ->has('students', 25)
+            ->has('students', 5)
             ->where('pagination.current_page', 2)
             ->where('pagination.per_page', 25)
-            ->where('pagination.total', fn (int $total): bool => $total > 25)
-        );
-
-    $this->get(route('admin.siswa.index', ['status' => 'pending']))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('students/index')
-            ->has('students.0')
-            ->where('students.0.status', 'pending')
-            ->where('summary.total', fn (int $total): bool => $total > 0)
+            ->where('pagination.total', 30)
         );
 
     $this->post(route('admin.siswa.store'), [
         'student_number' => '202699002',
         'name' => 'Aisyah Wulandari',
-        'email' => 'aisyah@siswa.sekolah.sch.id',
-        'school_class_id' => 1,
+        'email' => 'aisyah.wulandari@siswa.sekolah.sch.id',
+        'school_class_id' => $schoolClass->id,
         'status' => StudentStatus::Active->value,
-        'enrolled_at' => now()->toDateString(),
+        'enrolled_at' => now()->addDay()->toDateString(),
     ])->assertRedirect()->assertSessionHas('success');
 
-    $this->patch(route('admin.siswa.update', 1), [
-        'status' => StudentStatus::Active->value,
+    $createdStudent = Siswa::query()->where('nis', '202699002')->first();
+    expect($createdStudent)->not->toBeNull();
+    expect($createdStudent?->nama_lengkap)->toBe('Aisyah Wulandari');
+
+    $this->get(route('admin.siswa.index', ['search' => '202699002']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('students/index')
+            ->has('students', 1)
+            ->where('students.0.name', 'Aisyah Wulandari')
+        );
+
+    $this->patch(route('admin.siswa.update', $createdStudent->id), [
+        'name' => 'Aisyah Diperbarui',
+        'status' => StudentStatus::Pending->value,
     ])->assertRedirect()->assertSessionHas('success');
+
+    expect($createdStudent->fresh()?->nama_lengkap)->toBe('Aisyah Diperbarui');
+    expect($createdStudent->fresh()?->status)->toBe('pindah');
+
+    $this->delete(route('admin.siswa.destroy', $createdStudent->id))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect(Siswa::query()->whereKey($createdStudent->id)->exists())->toBeFalse();
 });

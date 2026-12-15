@@ -1,6 +1,13 @@
-import { Form } from '@inertiajs/react';
-import { store as storeStudent } from '@/actions/App/Http/Controllers/Admin/SiswaController';
+import { useForm } from '@inertiajs/react';
+import { RiCalendarLine } from '@remixicon/react';
+import type { FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+import {
+    store as storeStudent,
+    update as updateStudent,
+} from '@/actions/App/Http/Controllers/Admin/SiswaController';
 import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
 import {
     Dialog,
     DialogContent,
@@ -17,6 +24,11 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
+import {
     Select,
     SelectContent,
     SelectGroup,
@@ -25,260 +37,388 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import type { ClassOption } from '@/types';
+import {
+    formatTanggalIndonesia,
+    parseIsoDate,
+    toIsoDateString,
+} from '@/lib/date';
+import { cn } from '@/lib/utils';
+import type { ClassOption, StudentRow } from '@/types';
 
 interface CreateStudentModalProps {
     open: boolean;
     classes: ClassOption[];
+    student?: StudentRow | null;
     onClose: () => void;
+}
+
+interface StudentFormData {
+    student_number: string;
+    enrolled_at: string;
+    name: string;
+    email: string;
+    school_class_id: string;
+    status: string;
 }
 
 export function CreateStudentModal({
     open,
     classes,
+    student = null,
     onClose,
 }: CreateStudentModalProps) {
+    const isEditing = Boolean(student);
     const todayIso = new Date().toISOString().slice(0, 10);
+    const [datePickerOpen, setDatePickerOpen] = useState(false);
+    const defaultClassId = student?.school_class_id
+        ? String(student.school_class_id)
+        : '';
+
+    const {
+        data,
+        setData,
+        post,
+        patch,
+        processing,
+        errors,
+        clearErrors,
+        reset,
+    } = useForm<StudentFormData>({
+        student_number: student?.student_number ?? '',
+        enrolled_at: student?.enrolled_at ?? todayIso,
+        name: student?.name ?? '',
+        email: student?.email ?? '',
+        school_class_id: defaultClassId,
+        status: student?.status ?? 'pending',
+    });
+
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        setData({
+            student_number: student?.student_number ?? '',
+            enrolled_at: student?.enrolled_at ?? todayIso,
+            name: student?.name ?? '',
+            email: student?.email ?? '',
+            school_class_id: student?.school_class_id
+                ? String(student.school_class_id)
+                : '',
+            status: student?.status ?? 'pending',
+        });
+        clearErrors();
+    }, [open, student, classes, todayIso, setData, clearErrors]);
+
+    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        if (student) {
+            patch(updateStudent.url(student.id), {
+                preserveScroll: true,
+                onSuccess: () => {
+                    onClose();
+                },
+            });
+
+            return;
+        }
+
+        post(storeStudent.url(), {
+            preserveScroll: true,
+            onSuccess: () => {
+                reset();
+                onClose();
+            },
+        });
+    };
 
     return (
         <Dialog
             open={open}
             onOpenChange={(isOpen) => {
                 if (!isOpen) {
+                    clearErrors();
                     onClose();
                 }
             }}
         >
             <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
                 <DialogHeader className="shrink-0 px-6 py-4">
-                    <DialogTitle>Tambah Siswa Baru</DialogTitle>
+                    <DialogTitle>
+                        {isEditing ? 'Edit Data Siswa' : 'Tambah Siswa Baru'}
+                    </DialogTitle>
                     <DialogDescription>
-                        Lengkapi data siswa untuk didaftarkan pada semester
-                        aktif.
+                        {isEditing
+                            ? 'Perbarui data siswa yang dipilih.'
+                            : 'Lengkapi data siswa untuk didaftarkan pada semester aktif.'}
                     </DialogDescription>
                 </DialogHeader>
 
-                <Form
-                    {...storeStudent.form()}
-                    resetOnSuccess
-                    onSuccess={onClose}
+                <form
+                    onSubmit={handleSubmit}
+                    noValidate
                     className="flex min-h-0 flex-1 flex-col"
                 >
-                    {({ errors, processing }) => (
-                        <>
-                            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-                                <FieldGroup className="gap-4">
-                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                        <Field
-                                            data-invalid={Boolean(
-                                                errors.student_number,
-                                            )}
-                                        >
-                                            <FieldLabel htmlFor="create-student-number">
-                                                NIS
-                                            </FieldLabel>
-                                            <Input
-                                                id="create-student-number"
-                                                name="student_number"
-                                                type="text"
-                                                required
-                                                placeholder="Contoh: 202600501"
-                                                aria-invalid={Boolean(
-                                                    errors.student_number,
-                                                )}
-                                            />
-                                            {errors.student_number && (
-                                                <FieldError>
-                                                    {errors.student_number}
-                                                </FieldError>
-                                            )}
-                                        </Field>
+                    <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+                        <FieldGroup className="gap-4">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <Field
+                                    data-invalid={Boolean(
+                                        errors.student_number,
+                                    )}
+                                >
+                                    <FieldLabel htmlFor="create-student-number">
+                                        NIS
+                                    </FieldLabel>
+                                    <Input
+                                        id="create-student-number"
+                                        name="student_number"
+                                        type="text"
+                                        value={data.student_number}
+                                        onChange={(event) => {
+                                            setData(
+                                                'student_number',
+                                                event.target.value,
+                                            );
+                                            clearErrors('student_number');
+                                        }}
+                                        placeholder="Contoh: 202600501"
+                                        aria-invalid={Boolean(
+                                            errors.student_number,
+                                        )}
+                                    />
+                                    {errors.student_number && (
+                                        <FieldError>
+                                            {errors.student_number}
+                                        </FieldError>
+                                    )}
+                                </Field>
 
-                                        <Field
-                                            data-invalid={Boolean(
-                                                errors.enrolled_at,
-                                            )}
-                                        >
-                                            <FieldLabel htmlFor="create-enrolled-at">
-                                                Tanggal Daftar
-                                            </FieldLabel>
-                                            <Input
+                                <Field
+                                    data-invalid={Boolean(errors.enrolled_at)}
+                                >
+                                    <FieldLabel htmlFor="create-enrolled-at">
+                                        Tanggal Daftar
+                                    </FieldLabel>
+                                    <Popover
+                                        open={datePickerOpen}
+                                        onOpenChange={setDatePickerOpen}
+                                    >
+                                        <PopoverTrigger asChild>
+                                            <Button
                                                 id="create-enrolled-at"
-                                                name="enrolled_at"
-                                                type="date"
-                                                required
-                                                defaultValue={todayIso}
+                                                type="button"
+                                                variant="outline"
                                                 aria-invalid={Boolean(
                                                     errors.enrolled_at,
                                                 )}
+                                                className={cn(
+                                                    'w-full justify-between font-normal',
+                                                    !data.enrolled_at &&
+                                                        'text-muted-foreground',
+                                                )}
+                                            >
+                                                <span>
+                                                    {data.enrolled_at
+                                                        ? formatTanggalIndonesia(
+                                                              data.enrolled_at,
+                                                          )
+                                                        : 'Pilih tanggal'}
+                                                </span>
+                                                <RiCalendarLine className="size-4 text-muted-foreground" />
+                                            </Button>
+                                        </PopoverTrigger>
+                                        <PopoverContent
+                                            className="w-auto p-0"
+                                            align="start"
+                                        >
+                                            <Calendar
+                                                mode="single"
+                                                selected={parseIsoDate(
+                                                    data.enrolled_at,
+                                                )}
+                                                onSelect={(date) => {
+                                                    setData(
+                                                        'enrolled_at',
+                                                        date
+                                                            ? toIsoDateString(
+                                                                  date,
+                                                              )
+                                                            : '',
+                                                    );
+                                                    clearErrors('enrolled_at');
+                                                    setDatePickerOpen(false);
+                                                }}
+                                                captionLayout="dropdown"
                                             />
-                                            {errors.enrolled_at && (
-                                                <FieldError>
-                                                    {errors.enrolled_at}
-                                                </FieldError>
-                                            )}
-                                        </Field>
-                                    </div>
+                                        </PopoverContent>
+                                    </Popover>
+                                    {errors.enrolled_at && (
+                                        <FieldError>
+                                            {errors.enrolled_at}
+                                        </FieldError>
+                                    )}
+                                </Field>
+                            </div>
 
-                                    <Field data-invalid={Boolean(errors.name)}>
-                                        <FieldLabel htmlFor="create-student-name">
-                                            Nama Lengkap Siswa
-                                        </FieldLabel>
-                                        <Input
-                                            id="create-student-name"
-                                            name="name"
-                                            type="text"
-                                            required
-                                            placeholder="Nama lengkap siswa"
-                                            aria-invalid={Boolean(errors.name)}
-                                        />
-                                        {errors.name && (
-                                            <FieldError>
-                                                {errors.name}
-                                            </FieldError>
-                                        )}
-                                    </Field>
+                            <Field data-invalid={Boolean(errors.name)}>
+                                <FieldLabel htmlFor="create-student-name">
+                                    Nama Lengkap Siswa
+                                </FieldLabel>
+                                <Input
+                                    id="create-student-name"
+                                    name="name"
+                                    type="text"
+                                    value={data.name}
+                                    onChange={(event) => {
+                                        setData('name', event.target.value);
+                                        clearErrors('name');
+                                    }}
+                                    placeholder="Nama lengkap siswa"
+                                    aria-invalid={Boolean(errors.name)}
+                                />
+                                {errors.name && (
+                                    <FieldError>{errors.name}</FieldError>
+                                )}
+                            </Field>
 
-                                    <Field data-invalid={Boolean(errors.email)}>
-                                        <FieldLabel htmlFor="create-student-email">
-                                            Email Siswa (opsional)
-                                        </FieldLabel>
-                                        <Input
-                                            id="create-student-email"
-                                            name="email"
-                                            type="email"
-                                            placeholder="nama@siswa.sekolah.sch.id"
-                                            aria-invalid={Boolean(errors.email)}
-                                        />
-                                        {errors.email && (
-                                            <FieldError>
-                                                {errors.email}
-                                            </FieldError>
-                                        )}
-                                    </Field>
+                            <Field data-invalid={Boolean(errors.email)}>
+                                <FieldLabel htmlFor="create-student-email">
+                                    Email Siswa (opsional)
+                                </FieldLabel>
+                                <Input
+                                    id="create-student-email"
+                                    name="email"
+                                    type="email"
+                                    value={data.email}
+                                    onChange={(event) => {
+                                        setData('email', event.target.value);
+                                        clearErrors('email');
+                                    }}
+                                    placeholder="nama@siswa.sekolah.sch.id"
+                                    aria-invalid={Boolean(errors.email)}
+                                />
+                                {errors.email && (
+                                    <FieldError>{errors.email}</FieldError>
+                                )}
+                            </Field>
 
-                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                        <Field
-                                            data-invalid={Boolean(
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <Field
+                                    data-invalid={Boolean(
+                                        errors.school_class_id,
+                                    )}
+                                >
+                                    <FieldLabel htmlFor="create-student-class">
+                                        Kelas
+                                    </FieldLabel>
+                                    <Select
+                                        value={data.school_class_id}
+                                        onValueChange={(value) => {
+                                            setData('school_class_id', value);
+                                            clearErrors('school_class_id');
+                                        }}
+                                    >
+                                        <SelectTrigger
+                                            id="create-student-class"
+                                            className="w-full"
+                                            aria-invalid={Boolean(
                                                 errors.school_class_id,
                                             )}
                                         >
-                                            <FieldLabel htmlFor="create-student-class">
-                                                Kelas
-                                            </FieldLabel>
-                                            <Select
-                                                name="school_class_id"
-                                                defaultValue={
-                                                    classes[0]
-                                                        ? String(classes[0].id)
-                                                        : undefined
-                                                }
-                                                required
-                                            >
-                                                <SelectTrigger
-                                                    id="create-student-class"
-                                                    className="w-full"
-                                                    aria-invalid={Boolean(
-                                                        errors.school_class_id,
-                                                    )}
-                                                >
-                                                    <SelectValue placeholder="Pilih kelas" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectGroup>
-                                                        {classes.map(
-                                                            (schoolClass) => (
-                                                                <SelectItem
-                                                                    key={
-                                                                        schoolClass.id
-                                                                    }
-                                                                    value={String(
-                                                                        schoolClass.id,
-                                                                    )}
-                                                                >
-                                                                    {
-                                                                        schoolClass.name
-                                                                    }
-                                                                </SelectItem>
-                                                            ),
+                                            <SelectValue placeholder="Pilih kelas" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                {classes.map((schoolClass) => (
+                                                    <SelectItem
+                                                        key={schoolClass.id}
+                                                        value={String(
+                                                            schoolClass.id,
                                                         )}
-                                                    </SelectGroup>
-                                                </SelectContent>
-                                            </Select>
-                                            {errors.school_class_id && (
-                                                <FieldError>
-                                                    {errors.school_class_id}
-                                                </FieldError>
-                                            )}
-                                        </Field>
+                                                    >
+                                                        {schoolClass.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                    {errors.school_class_id && (
+                                        <FieldError>
+                                            {errors.school_class_id}
+                                        </FieldError>
+                                    )}
+                                </Field>
 
-                                        <Field
-                                            data-invalid={Boolean(
+                                <Field data-invalid={Boolean(errors.status)}>
+                                    <FieldLabel htmlFor="create-student-status">
+                                        Status
+                                    </FieldLabel>
+                                    <Select
+                                        value={data.status}
+                                        onValueChange={(value) => {
+                                            setData('status', value);
+                                            clearErrors('status');
+                                        }}
+                                    >
+                                        <SelectTrigger
+                                            id="create-student-status"
+                                            className="w-full"
+                                            aria-invalid={Boolean(
                                                 errors.status,
                                             )}
                                         >
-                                            <FieldLabel htmlFor="create-student-status">
-                                                Status Awal
-                                            </FieldLabel>
-                                            <Select
-                                                name="status"
-                                                defaultValue="pending"
-                                            >
-                                                <SelectTrigger
-                                                    id="create-student-status"
-                                                    className="w-full"
-                                                    aria-invalid={Boolean(
-                                                        errors.status,
-                                                    )}
-                                                >
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectGroup>
-                                                        <SelectItem value="pending">
-                                                            Menunggu Verifikasi
-                                                        </SelectItem>
-                                                        <SelectItem value="active">
-                                                            Aktif
-                                                        </SelectItem>
-                                                    </SelectGroup>
-                                                </SelectContent>
-                                            </Select>
-                                            {errors.status && (
-                                                <FieldError>
-                                                    {errors.status}
-                                                </FieldError>
-                                            )}
-                                        </Field>
-                                    </div>
-                                </FieldGroup>
-                            </div>
-
-                            <DialogFooter className="shrink-0 bg-popover px-6 py-4">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={onClose}
-                                >
-                                    Batal
-                                </Button>
-                                <Button
-                                    type="submit"
-                                    disabled={
-                                        processing || classes.length === 0
-                                    }
-                                >
-                                    {processing && (
-                                        <Spinner data-icon="inline-start" />
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectItem value="pending">
+                                                    Menunggu Verifikasi
+                                                </SelectItem>
+                                                <SelectItem value="active">
+                                                    Aktif
+                                                </SelectItem>
+                                                {isEditing && (
+                                                    <SelectItem value="inactive">
+                                                        Nonaktif
+                                                    </SelectItem>
+                                                )}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                    {errors.status && (
+                                        <FieldError>{errors.status}</FieldError>
                                     )}
-                                    {processing
-                                        ? 'Menyimpan...'
-                                        : 'Simpan Siswa'}
-                                </Button>
-                            </DialogFooter>
-                        </>
-                    )}
-                </Form>
+                                </Field>
+                            </div>
+                        </FieldGroup>
+                    </div>
+
+                    <DialogFooter className="shrink-0 bg-popover px-6 py-4">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                                clearErrors();
+                                onClose();
+                            }}
+                        >
+                            Batal
+                        </Button>
+                        <Button
+                            type="submit"
+                            disabled={processing || classes.length === 0}
+                        >
+                            {processing && <Spinner data-icon="inline-start" />}
+                            {processing
+                                ? 'Menyimpan...'
+                                : isEditing
+                                  ? 'Simpan Perubahan'
+                                  : 'Simpan Siswa'}
+                        </Button>
+                    </DialogFooter>
+                </form>
             </DialogContent>
         </Dialog>
     );

@@ -11,6 +11,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { formatTanggalIndonesia } from '@/lib/date';
 import type { StudentRow, StudentStatusValue } from '@/types';
 
 interface StudentDetailModalProps {
@@ -96,7 +97,9 @@ export function StudentDetailModal({
                                         Tanggal Daftar
                                     </dt>
                                     <dd className="mt-1 font-semibold text-ink tabular-nums">
-                                        {student.enrolled_label}
+                                        {formatTanggalIndonesia(
+                                            student.enrolled_at,
+                                        )}
                                     </dd>
                                 </div>
                             </dl>

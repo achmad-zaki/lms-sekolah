@@ -5,10 +5,17 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\StudentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreStudentRequest;
-use App\Http\Requests\UpdateStudentStatusRequest;
-use App\Support\HardcodedLmsData;
+use App\Http\Requests\UpdateStudentRequest;
+use App\Models\Kelas;
+use App\Models\KelasSiswa;
+use App\Models\Siswa;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,89 +36,73 @@ class SiswaController extends Controller
             $status = '';
         }
 
-        $classes = array_values(array_filter(
-            HardcodedLmsData::classes(),
-            fn (array $schoolClass): bool => $schoolClass['semester'] === $semester,
-        ));
-
-        usort($classes, function (array $a, array $b): int {
-            $gradeCompare = $a['grade_level']->value <=> $b['grade_level']->value;
-
-            return $gradeCompare !== 0 ? $gradeCompare : ($a['name'] <=> $b['name']);
-        });
-
-        $semesterClassIds = array_column($classes, 'id');
-        $semesterStudents = array_values(array_filter(
-            HardcodedLmsData::students(),
-            fn (array $student): bool => in_array($student['school_class_id'], $semesterClassIds, true),
-        ));
-
-        $filteredStudents = array_values(array_filter(
-            $semesterStudents,
-            function (array $student) use ($search, $status, $classId): bool {
-                if ($search !== '') {
-                    $needle = mb_strtolower($search);
-                    $matchesName = str_contains(mb_strtolower($student['name']), $needle);
-                    $matchesNumber = str_contains(mb_strtolower($student['student_number']), $needle);
-
-                    if (! $matchesName && ! $matchesNumber) {
-                        return false;
-                    }
-                }
-
-                if ($status !== '' && $student['status']->value !== $status) {
-                    return false;
-                }
-
-                if ($classId > 0 && $student['school_class_id'] !== $classId) {
-                    return false;
-                }
-
-                return true;
-            },
-        ));
-
-        usort($filteredStudents, function (array $a, array $b): int {
-            $dateCompare = $b['enrolled_at']->timestamp <=> $a['enrolled_at']->timestamp;
-
-            return $dateCompare !== 0 ? $dateCompare : ($b['id'] <=> $a['id']);
-        });
-
         $perPage = $request->integer('per_page', 10);
         if (! in_array($perPage, [10, 25, 50, 100], true)) {
             $perPage = 10;
         }
 
-        $filteredTotal = count($filteredStudents);
-        $lastPage = max(1, (int) ceil($filteredTotal / $perPage));
-        $currentPage = min(max(1, $request->integer('page', 1)), $lastPage);
-        $offset = ($currentPage - 1) * $perPage;
+        $classes = Kelas::query()
+            ->whereHas('semester', fn (Builder $query): Builder => $query->where('jenis', $semester))
+            ->where('is_aktif', true)
+            ->orderByRaw("CASE tingkat WHEN 'X' THEN 1 WHEN 'XI' THEN 2 WHEN 'XII' THEN 3 ELSE 4 END")
+            ->orderBy('nama_kelas')
+            ->get(['id', 'nama_kelas', 'tingkat']);
 
-        $students = array_map(
-            fn (array $student): array => [
-                'id' => $student['id'],
-                'student_number' => $student['student_number'],
-                'name' => $student['name'],
-                'email' => $student['email'],
-                'class_name' => $student['class_name'],
-                'homeroom_teacher' => $student['homeroom_teacher'],
-                'status' => $student['status']->value,
-                'status_label' => $student['status']->label(),
-                'enrolled_at' => $student['enrolled_at']->toDateString(),
-                'enrolled_label' => $student['enrolled_at']->format('d/m/Y'),
-            ],
-            array_slice($filteredStudents, $offset, $perPage),
-        );
+        $baseQuery = KelasSiswa::query()
+            ->whereHas('kelas.semester', fn (Builder $query): Builder => $query->where('jenis', $semester));
 
-        $totalInSemester = count($semesterStudents);
-        $activeCount = count(array_filter(
-            $semesterStudents,
-            fn (array $student): bool => $student['status'] === StudentStatus::Active,
-        ));
-        $pendingCount = count(array_filter(
-            $semesterStudents,
-            fn (array $student): bool => $student['status'] === StudentStatus::Pending,
-        ));
+        $totalInSemester = (clone $baseQuery)->count();
+        $activeCount = (clone $baseQuery)
+            ->whereHas('siswa', fn (Builder $query): Builder => $query->where('status', StudentStatus::Active->toDatabaseValue()))
+            ->count();
+        $pendingCount = (clone $baseQuery)
+            ->whereHas('siswa', fn (Builder $query): Builder => $query->where('status', StudentStatus::Pending->toDatabaseValue()))
+            ->count();
+
+        $filteredQuery = (clone $baseQuery)
+            ->with(['siswa.user', 'kelas.waliKelas'])
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->whereHas('siswa', function (Builder $siswaQuery) use ($search): void {
+                    $siswaQuery->where(function (Builder $nested) use ($search): void {
+                        $nested->where('nama_lengkap', 'like', "%{$search}%")
+                            ->orWhere('nis', 'like', "%{$search}%");
+                    });
+                });
+            })
+            ->when($status !== '', function (Builder $query) use ($status): void {
+                $dbStatus = StudentStatus::from($status)->toDatabaseValue();
+                $query->whereHas('siswa', fn (Builder $siswaQuery): Builder => $siswaQuery->where('status', $dbStatus));
+            })
+            ->when($classId > 0, fn (Builder $query): Builder => $query->where('kelas_id', $classId))
+            ->orderByDesc('tanggal_masuk')
+            ->orderByDesc('id');
+
+        $paginator = $filteredQuery->paginate($perPage);
+
+        $students = $paginator->getCollection()
+            ->filter(fn (KelasSiswa $enrollment): bool => $enrollment->siswa !== null)
+            ->values()
+            ->map(function (KelasSiswa $enrollment): array {
+                /** @var Siswa $siswa */
+                $siswa = $enrollment->siswa;
+                $studentStatus = StudentStatus::fromDatabase($siswa->status);
+                $enrolledAt = CarbonImmutable::parse($enrollment->tanggal_masuk ?? $siswa->created_at ?? now());
+
+                return [
+                    'id' => $siswa->id,
+                    'school_class_id' => $enrollment->kelas_id,
+                    'student_number' => $siswa->nis,
+                    'name' => $siswa->nama_lengkap,
+                    'email' => $siswa->user->email ?? '',
+                    'class_name' => $enrollment->kelas->nama_kelas ?? '-',
+                    'homeroom_teacher' => $enrollment->kelas?->waliKelas->nama_lengkap ?? '-',
+                    'status' => $studentStatus->value,
+                    'status_label' => $studentStatus->label(),
+                    'enrolled_at' => $enrolledAt->toDateString(),
+                    'enrolled_label' => $enrolledAt->format('d/m/Y'),
+                ];
+            })
+            ->all();
 
         return Inertia::render('students/index', [
             'filters' => [
@@ -126,22 +117,19 @@ class SiswaController extends Controller
                 'pending' => $pendingCount,
             ],
             'pagination' => [
-                'current_page' => $currentPage,
-                'last_page' => $lastPage,
-                'per_page' => $perPage,
-                'total' => $filteredTotal,
-                'from' => $filteredTotal > 0 ? $offset + 1 : 0,
-                'to' => min($offset + $perPage, $filteredTotal),
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'from' => $paginator->firstItem() ?? 0,
+                'to' => $paginator->lastItem() ?? 0,
             ],
             'students' => $students,
-            'classes' => array_map(
-                fn (array $schoolClass): array => [
-                    'id' => $schoolClass['id'],
-                    'name' => $schoolClass['name'],
-                    'grade_level' => $schoolClass['grade_level']->value,
-                ],
-                $classes,
-            ),
+            'classes' => $classes->map(fn (Kelas $schoolClass): array => [
+                'id' => $schoolClass->id,
+                'name' => $schoolClass->nama_kelas,
+                'grade_level' => $schoolClass->tingkat,
+            ])->all(),
         ]);
     }
 
@@ -149,31 +137,145 @@ class SiswaController extends Controller
 
     public function store(StoreStudentRequest $request): RedirectResponse
     {
-        $validated = $request->validated();
+        $studentNumber = trim($request->string('student_number')->toString());
+        $name = trim($request->string('name')->toString());
+        $email = $request->filled('email') ? trim($request->string('email')->toString()) : null;
+        $schoolClassId = $request->integer('school_class_id');
+        $status = StudentStatus::from($request->string('status')->toString());
+        $enrolledAt = CarbonImmutable::parse($request->string('enrolled_at')->toString());
 
-        return back()->with('success', "Data siswa {$validated['name']} berhasil disimpan.");
+        $siswa = DB::transaction(function () use ($studentNumber, $name, $email, $schoolClassId, $status, $enrolledAt): Siswa {
+            $user = null;
+
+            if ($email !== null) {
+                $user = User::query()->create([
+                    'nama' => $name,
+                    'username' => $studentNumber,
+                    'email' => $email,
+                    'password' => Hash::make($studentNumber),
+                    'role' => 'siswa',
+                    'is_aktif' => true,
+                    'wajib_ganti_password' => true,
+                ]);
+            }
+
+            $siswa = Siswa::query()->create([
+                'user_id' => $user?->id,
+                'nis' => $studentNumber,
+                'nama_lengkap' => $name,
+                'jenis_kelamin' => 'L',
+                'tempat_lahir' => '-',
+                'tanggal_lahir' => '2008-01-01',
+                'tahun_masuk' => $enrolledAt->year,
+                'status' => $status->toDatabaseValue(),
+            ]);
+
+            KelasSiswa::query()->create([
+                'kelas_id' => $schoolClassId,
+                'siswa_id' => $siswa->id,
+                'tanggal_masuk' => $enrolledAt->toDateString(),
+                'status' => 'aktif',
+            ]);
+
+            return $siswa;
+        });
+
+        return back()->with('success', "Data siswa {$siswa->nama_lengkap} berhasil disimpan.");
     }
 
     public function show(): void {}
 
     public function edit(): void {}
 
-    public function update(UpdateStudentStatusRequest $request, int $siswa): RedirectResponse
+    public function update(UpdateStudentRequest $request, Siswa $siswa): RedirectResponse
     {
-        $newStatus = StudentStatus::from($request->validated('status'));
+        DB::transaction(function () use ($request, $siswa): void {
+            $updates = [];
 
-        $matchedStudent = null;
-        foreach (HardcodedLmsData::students() as $item) {
-            if ($item['id'] === $siswa) {
-                $matchedStudent = $item;
-                break;
+            if ($request->filled('student_number')) {
+                $updates['nis'] = trim($request->string('student_number')->toString());
             }
-        }
 
-        $studentName = $matchedStudent['name'] ?? "Siswa #{$siswa}";
+            if ($request->filled('name')) {
+                $updates['nama_lengkap'] = trim($request->string('name')->toString());
+            }
 
-        return back()->with('success', "Status {$studentName} diperbarui menjadi {$newStatus->label()}.");
+            if ($request->filled('status')) {
+                $updates['status'] = StudentStatus::from($request->string('status')->toString())->toDatabaseValue();
+            }
+
+            if ($request->filled('enrolled_at')) {
+                $enrolledAt = CarbonImmutable::parse($request->string('enrolled_at')->toString());
+                $updates['tahun_masuk'] = $enrolledAt->year;
+            }
+
+            if ($updates !== []) {
+                $siswa->update($updates);
+            }
+
+            if ($request->exists('email')) {
+                $email = $request->filled('email') ? trim($request->string('email')->toString()) : null;
+                $user = $siswa->user;
+
+                if ($user !== null) {
+                    $user->update([
+                        'nama' => $siswa->nama_lengkap,
+                        'username' => $siswa->nis,
+                        'email' => $email,
+                    ]);
+                } elseif ($email !== null) {
+                    $user = User::query()->create([
+                        'nama' => $siswa->nama_lengkap,
+                        'username' => $siswa->nis,
+                        'email' => $email,
+                        'password' => Hash::make($siswa->nis),
+                        'role' => 'siswa',
+                        'is_aktif' => true,
+                        'wajib_ganti_password' => true,
+                    ]);
+                    $siswa->update(['user_id' => $user->id]);
+                }
+            }
+
+            if ($request->filled('school_class_id') || $request->filled('enrolled_at')) {
+                $enrollment = $siswa->kelasSiswa()->latest('id')->first();
+                $enrollmentData = [];
+
+                if ($request->filled('school_class_id')) {
+                    $enrollmentData['kelas_id'] = $request->integer('school_class_id');
+                }
+
+                if ($request->filled('enrolled_at')) {
+                    $enrollmentData['tanggal_masuk'] = CarbonImmutable::parse($request->string('enrolled_at')->toString())->toDateString();
+                }
+
+                if ($enrollment !== null) {
+                    $enrollment->update($enrollmentData);
+                } elseif (isset($enrollmentData['kelas_id'])) {
+                    KelasSiswa::query()->create([
+                        'kelas_id' => $enrollmentData['kelas_id'],
+                        'siswa_id' => $siswa->id,
+                        'tanggal_masuk' => $enrollmentData['tanggal_masuk'] ?? now()->toDateString(),
+                        'status' => 'aktif',
+                    ]);
+                }
+            }
+        });
+
+        return back()->with('success', "Data siswa {$siswa->nama_lengkap} berhasil diperbarui.");
     }
 
-    public function destroy(): void {}
+    public function destroy(Siswa $siswa): RedirectResponse
+    {
+        $name = $siswa->nama_lengkap;
+
+        DB::transaction(function () use ($siswa): void {
+            $siswa->kelasSiswa()->delete();
+            $user = $siswa->user;
+            $siswa->delete();
+            $user?->delete();
+        });
+
+        return back()->with('success', "Data siswa {$name} berhasil dihapus.");
+    }
 }

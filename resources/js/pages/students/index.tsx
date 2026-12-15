@@ -1,7 +1,16 @@
+import { destroy as destroyStudent } from '@/actions/App/Http/Controllers/Admin/SiswaController';
 import { CreateStudentModal } from '@/components/lms/create-student-modal';
 import { StatusBadge } from '@/components/lms/status-badge';
 import { StudentDetailModal } from '@/components/lms/student-detail-modal';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import {
     InputGroup,
     InputGroupAddon,
@@ -34,6 +43,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { LmsLayout } from '@/layouts/lms-layout';
+import { formatTanggalIndonesia } from '@/lib/date';
 import { formatNumber } from '@/lib/format';
 import { index as studentsIndex } from '@/routes/admin/siswa';
 import type { ClassOption, Semester, StudentRow } from '@/types';
@@ -42,7 +52,9 @@ import {
     RiAddLine,
     RiCheckboxCircleLine,
     RiCloseLine,
+    RiDeleteBinLine,
     RiDownload2Line,
+    RiEditLine,
     RiGraduationCapLine,
     RiSearchLine,
     RiTimeLine,
@@ -116,6 +128,13 @@ export default function StudentsIndex({
     const [exportValue, setExportValue] = useState('');
     const [isFiltering, setIsFiltering] = useState(false);
     const [createModalOpen, setCreateModalOpen] = useState(false);
+    const [editingStudent, setEditingStudent] = useState<StudentRow | null>(
+        null,
+    );
+    const [deletingStudent, setDeletingStudent] = useState<StudentRow | null>(
+        null,
+    );
+    const [isDeleting, setIsDeleting] = useState(false);
     const [selectedStudent, setSelectedStudent] = useState<StudentRow | null>(
         null,
     );
@@ -187,6 +206,41 @@ export default function StudentsIndex({
         navigateWithFilters({ search: searchText });
     };
 
+    const handleResetFilters = () => {
+        setSearchText('');
+        navigateWithFilters({
+            semester: 'genap',
+            search: '',
+            status: '',
+            class_id: null,
+            per_page: 10,
+            page: 1,
+        });
+    };
+
+    const handleConfirmDelete = () => {
+        if (!deletingStudent) {
+            return;
+        }
+
+        setIsDeleting(true);
+        router.delete(destroyStudent.url(deletingStudent.id), {
+            preserveScroll: true,
+            onFinish: () => {
+                setIsDeleting(false);
+                setDeletingStudent(null);
+            },
+        });
+    };
+
+    const hasActiveFilters =
+        filters.semester !== 'genap' ||
+        filters.search !== '' ||
+        filters.status !== '' ||
+        filters.class_id !== null ||
+        pagination.per_page !== 10 ||
+        searchText !== '';
+
     const handleExportChange = (value: string) => {
         setExportValue('');
 
@@ -203,7 +257,7 @@ export default function StudentsIndex({
                 student.name,
                 student.class_name,
                 student.status_label,
-                student.enrolled_label,
+                formatTanggalIndonesia(student.enrolled_at),
             ]);
             const csvContent = [headers, ...rows]
                 .map((row) =>
@@ -350,7 +404,7 @@ export default function StudentsIndex({
                         onSubmit={handleSearchSubmit}
                         className="grid grid-cols-1 gap-3 md:grid-cols-12"
                     >
-                        <div className="md:col-span-4">
+                        <div className="md:col-span-3">
                             <label htmlFor="student-search" className="sr-only">
                                 Cari nama atau NIS siswa
                             </label>
@@ -489,9 +543,17 @@ export default function StudentsIndex({
                             </Select>
                         </div>
 
-                        <div className="md:col-span-2">
-                            <Button type="submit" className="w-full">
+                        <div className="flex items-center gap-2 md:col-span-3">
+                            <Button type="submit" className="flex-1">
                                 Terapkan
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={!hasActiveFilters}
+                                onClick={handleResetFilters}
+                            >
+                                Reset Filter
                             </Button>
                         </div>
                     </form>
@@ -511,14 +573,7 @@ export default function StudentsIndex({
                                     type="button"
                                     variant="outline"
                                     size="lg"
-                                    onClick={() => {
-                                        setSearchText('');
-                                        navigateWithFilters({
-                                            search: '',
-                                            status: '',
-                                            class_id: null,
-                                        });
-                                    }}
+                                    onClick={handleResetFilters}
                                 >
                                     Reset Filter
                                 </Button>
@@ -570,21 +625,51 @@ export default function StudentsIndex({
                                                     />
                                                 </TableCell>
                                                 <TableCell className="text-xs font-medium text-muted-foreground tabular-nums">
-                                                    {student.enrolled_label}
+                                                    {formatTanggalIndonesia(
+                                                        student.enrolled_at,
+                                                    )}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    <Button
-                                                        type="button"
-                                                        variant="secondary"
-                                                        size="sm"
-                                                        onClick={() =>
-                                                            setSelectedStudent(
-                                                                student,
-                                                            )
-                                                        }
-                                                    >
-                                                        Detail
-                                                    </Button>
+                                                    <div className="inline-flex items-center justify-end gap-1.5">
+                                                        <Button
+                                                            type="button"
+                                                            variant="secondary"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                setSelectedStudent(
+                                                                    student,
+                                                                )
+                                                            }
+                                                        >
+                                                            Detail
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="icon-sm"
+                                                            aria-label={`Edit ${student.name}`}
+                                                            onClick={() =>
+                                                                setEditingStudent(
+                                                                    student,
+                                                                )
+                                                            }
+                                                        >
+                                                            <RiEditLine />
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            variant="destructive"
+                                                            size="icon-sm"
+                                                            aria-label={`Hapus ${student.name}`}
+                                                            onClick={() =>
+                                                                setDeletingStudent(
+                                                                    student,
+                                                                )
+                                                            }
+                                                        >
+                                                            <RiDeleteBinLine />
+                                                        </Button>
+                                                    </div>
                                                 </TableCell>
                                             </TableRow>
                                         ))}
@@ -793,15 +878,58 @@ export default function StudentsIndex({
             </div>
 
             <CreateStudentModal
-                open={createModalOpen}
+                open={createModalOpen || Boolean(editingStudent)}
                 classes={classes}
-                onClose={() => setCreateModalOpen(false)}
+                student={editingStudent}
+                onClose={() => {
+                    setCreateModalOpen(false);
+                    setEditingStudent(null);
+                }}
             />
 
             <StudentDetailModal
                 student={selectedStudent}
                 onClose={() => setSelectedStudent(null)}
             />
+
+            <Dialog
+                open={Boolean(deletingStudent)}
+                onOpenChange={(isOpen) => {
+                    if (!isOpen) {
+                        setDeletingStudent(null);
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Hapus Data Siswa</DialogTitle>
+                        <DialogDescription>
+                            Apakah Anda yakin ingin menghapus data{' '}
+                            <span className="font-semibold text-foreground">
+                                {deletingStudent?.name}
+                            </span>{' '}
+                            (NIS {deletingStudent?.student_number})?
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setDeletingStudent(null)}
+                        >
+                            Batal
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={isDeleting}
+                            onClick={handleConfirmDelete}
+                        >
+                            {isDeleting ? 'Menghapus...' : 'Hapus Siswa'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </LmsLayout>
     );
 }

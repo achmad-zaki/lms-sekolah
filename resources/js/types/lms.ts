@@ -70,6 +70,7 @@ export interface AttendanceChartData {
 
 export interface StudentRow {
     id: number;
+    school_class_id?: number;
     student_number: string;
     name: string;
     email: string | null;
