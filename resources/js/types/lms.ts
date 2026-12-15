@@ -75,6 +75,30 @@ export interface AttendanceChartData {
     series: AttendanceSeries[];
 }
 
+export type EmploymentStatusValue =
+    | 'pns'
+    | 'pppk'
+    | 'honorer'
+    | 'tetap_yayasan';
+
+export interface TeacherRow {
+    id: number;
+    nip: string | null;
+    nuptk: string | null;
+    nama_lengkap: string;
+    jenis_kelamin: 'L' | 'P';
+    jenis_kelamin_label: string;
+    email: string;
+    bidang_keahlian: string | null;
+    pendidikan_terakhir: string | null;
+    no_telepon: string | null;
+    alamat: string | null;
+    status_kepegawaian: EmploymentStatusValue;
+    status_kepegawaian_label: string;
+    is_aktif: boolean;
+    status_label: string;
+}
+
 export interface StudentRow {
     id: number;
     school_class_id?: number;
