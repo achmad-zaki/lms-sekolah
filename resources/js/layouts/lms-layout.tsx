@@ -1,17 +1,13 @@
+import { AlertIcon, CloseIcon, CollapseIcon } from '@/components/lms/icons';
 import {
-    AlertIcon,
-    CloseIcon,
-    CollapseIcon,
-    MenuIcon,
-} from '@/components/lms/icons';
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+    Breadcrumb,
+    BreadcrumbItem,
+    BreadcrumbLink,
+    BreadcrumbList,
+    BreadcrumbPage,
+    BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import { Button } from '@/components/ui/button';
 import {
     Sheet,
     SheetContent,
@@ -58,10 +54,11 @@ import {
     RiGlobalLine,
     RiGraduationCapLine,
     RiMegaphoneLine,
+    RiMenuLine,
     RiSettings3Line,
 } from '@remixicon/react';
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 type AdminNavId =
     | 'dashboard'
@@ -106,14 +103,44 @@ interface NavGroup {
     items: NavItem[];
 }
 
+export interface BreadcrumbEntry {
+    label: string;
+    href?: string;
+}
+
 interface LmsLayoutProps {
     title: string;
     activeNav: AdminNavId | LegacyNavId;
     semester: Semester;
-    onSemesterChange: (semester: Semester) => void;
+    onSemesterChange?: (semester: Semester) => void;
     headerAction?: ReactNode;
+    breadcrumbs?: BreadcrumbEntry[];
     isLoading?: boolean;
     children: ReactNode;
+}
+
+function buildDefaultBreadcrumbs(
+    navGroups: NavGroup[],
+    activeNavId: AdminNavId,
+    dashboardHref: string,
+    pageTitle: string,
+): BreadcrumbEntry[] {
+    if (activeNavId === 'dashboard') {
+        return [{ label: 'Dashboard' }];
+    }
+
+    for (const group of navGroups) {
+        const matchedItem = group.items.find((item) => item.id === activeNavId);
+        if (matchedItem) {
+            return [
+                { label: 'Dashboard', href: dashboardHref },
+                { label: group.title },
+                { label: matchedItem.label },
+            ];
+        }
+    }
+
+    return [{ label: 'Dashboard', href: dashboardHref }, { label: pageTitle }];
 }
 
 function resolveActiveNavId(activeNav: AdminNavId | LegacyNavId): AdminNavId {
@@ -133,8 +160,7 @@ export function LmsLayout({
     title,
     activeNav,
     semester,
-    onSemesterChange,
-    headerAction,
+    breadcrumbs,
     isLoading = false,
     children,
 }: LmsLayoutProps) {
@@ -354,6 +380,15 @@ export function LmsLayout({
             [groupId]: !prev[groupId],
         }));
     };
+
+    const resolvedBreadcrumbs =
+        breadcrumbs ??
+        buildDefaultBreadcrumbs(
+            navGroups,
+            resolvedActiveNav,
+            dashboard.url(semesterQuery),
+            title,
+        );
 
     useEffect(() => {
         const stopNetworkListener = router.on('networkError', () => {
@@ -653,52 +688,77 @@ export function LmsLayout({
 
                 <div className="flex min-w-0 flex-1 flex-col lg:pr-5 lg:pb-5">
                     <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 bg-shell/95 px-4 py-3.5 backdrop-blur-xs sm:px-6 lg:static lg:bg-shell lg:px-2 lg:py-5 lg:backdrop-blur-none">
-                        <div className="flex items-center gap-3">
-                            <button
+                        <div className="flex min-w-0 items-center gap-3">
+                            <Button
                                 type="button"
+                                variant="outline"
+                                size="icon"
                                 onClick={() => setMobileMenuOpen(true)}
                                 aria-expanded={mobileMenuOpen}
                                 aria-controls="mobile-nav-drawer"
-                                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-control bg-card px-3 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-canvas active:bg-brand-soft/60 lg:hidden"
+                                aria-label="Buka menu navigasi"
+                                className="shrink-0 lg:hidden"
                             >
-                                <MenuIcon className="size-5" />
-                                <span>Menu</span>
-                            </button>
+                                <RiMenuLine />
+                            </Button>
 
-                            <h1 className="text-[clamp(1.25rem,2vw,1.625rem)] leading-tight font-semibold tracking-tight text-ink">
-                                {title}
-                            </h1>
-                        </div>
+                            <div className="flex min-w-0 flex-col gap-1">
+                                <Breadcrumb>
+                                    <BreadcrumbList className="text-xs sm:gap-1.5">
+                                        {resolvedBreadcrumbs.map(
+                                            (entry, index) => {
+                                                const isLast =
+                                                    index ===
+                                                    resolvedBreadcrumbs.length -
+                                                        1;
 
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <div className="flex items-center">
-                                <Select
-                                    value={semester}
-                                    onValueChange={(value) =>
-                                        onSemesterChange(value as Semester)
-                                    }
-                                >
-                                    <SelectTrigger
-                                        id="semester-select"
-                                        aria-label="Pilih semester tahun ajaran"
-                                        className="h-11 min-w-52 bg-card"
-                                    >
-                                        <SelectValue placeholder="Pilih semester" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            <SelectItem value="genap">
-                                                Semester Genap 2025/2026
-                                            </SelectItem>
-                                            <SelectItem value="ganjil">
-                                                Semester Ganjil 2025/2026
-                                            </SelectItem>
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
+                                                return (
+                                                    <Fragment
+                                                        key={`${entry.label}-${index}`}
+                                                    >
+                                                        {index > 0 && (
+                                                            <BreadcrumbSeparator />
+                                                        )}
+                                                        <BreadcrumbItem>
+                                                            {isLast ? (
+                                                                <BreadcrumbPage>
+                                                                    {
+                                                                        entry.label
+                                                                    }
+                                                                </BreadcrumbPage>
+                                                            ) : entry.href ? (
+                                                                <BreadcrumbLink
+                                                                    asChild
+                                                                >
+                                                                    <Link
+                                                                        href={
+                                                                            entry.href
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            entry.label
+                                                                        }
+                                                                    </Link>
+                                                                </BreadcrumbLink>
+                                                            ) : (
+                                                                <span>
+                                                                    {
+                                                                        entry.label
+                                                                    }
+                                                                </span>
+                                                            )}
+                                                        </BreadcrumbItem>
+                                                    </Fragment>
+                                                );
+                                            },
+                                        )}
+                                    </BreadcrumbList>
+                                </Breadcrumb>
+
+                                <h1 className="truncate text-[clamp(1.25rem,2vw,1.625rem)] leading-tight font-semibold tracking-tight text-ink">
+                                    {title}
+                                </h1>
                             </div>
-
-                            {headerAction}
                         </div>
                     </header>
 

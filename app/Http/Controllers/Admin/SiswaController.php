@@ -77,6 +77,12 @@ class SiswaController extends Controller
             return $dateCompare !== 0 ? $dateCompare : ($b['id'] <=> $a['id']);
         });
 
+        $perPage = 10;
+        $filteredTotal = count($filteredStudents);
+        $lastPage = max(1, (int) ceil($filteredTotal / $perPage));
+        $currentPage = min(max(1, $request->integer('page', 1)), $lastPage);
+        $offset = ($currentPage - 1) * $perPage;
+
         $students = array_map(
             fn (array $student): array => [
                 'id' => $student['id'],
@@ -90,7 +96,7 @@ class SiswaController extends Controller
                 'enrolled_at' => $student['enrolled_at']->toDateString(),
                 'enrolled_label' => $student['enrolled_at']->format('d/m/Y'),
             ],
-            array_slice($filteredStudents, 0, 50),
+            array_slice($filteredStudents, $offset, $perPage),
         );
 
         $totalInSemester = count($semesterStudents);
@@ -114,6 +120,14 @@ class SiswaController extends Controller
                 'total' => $totalInSemester,
                 'active' => $activeCount,
                 'pending' => $pendingCount,
+            ],
+            'pagination' => [
+                'current_page' => $currentPage,
+                'last_page' => $lastPage,
+                'per_page' => $perPage,
+                'total' => $filteredTotal,
+                'from' => $filteredTotal > 0 ? $offset + 1 : 0,
+                'to' => min($offset + $perPage, $filteredTotal),
             ],
             'students' => $students,
             'classes' => array_map(

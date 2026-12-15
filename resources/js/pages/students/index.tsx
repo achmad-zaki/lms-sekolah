@@ -5,8 +5,18 @@ import { Button } from '@/components/ui/button';
 import {
     InputGroup,
     InputGroupAddon,
+    InputGroupButton,
     InputGroupInput,
 } from '@/components/ui/input-group';
+import {
+    Pagination,
+    PaginationContent,
+    PaginationEllipsis,
+    PaginationItem,
+    PaginationLink,
+    PaginationNext,
+    PaginationPrevious,
+} from '@/components/ui/pagination';
 import {
     Select,
     SelectContent,
@@ -20,8 +30,24 @@ import { formatNumber } from '@/lib/format';
 import { index as studentsIndex } from '@/routes/admin/siswa';
 import type { ClassOption, Semester, StudentRow } from '@/types';
 import { Head, router } from '@inertiajs/react';
-import { RiAddLine, RiSearchLine } from '@remixicon/react';
+import {
+    RiAddLine,
+    RiCheckboxCircleLine,
+    RiCloseLine,
+    RiGraduationCapLine,
+    RiSearchLine,
+    RiTimeLine,
+} from '@remixicon/react';
 import { useState } from 'react';
+
+interface PaginationMeta {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number;
+    to: number;
+}
 
 interface StudentsIndexProps {
     filters: {
@@ -35,13 +61,45 @@ interface StudentsIndexProps {
         active: number;
         pending: number;
     };
+    pagination: PaginationMeta;
     students: StudentRow[];
     classes: ClassOption[];
+}
+
+function buildPageTokens(
+    currentPage: number,
+    lastPage: number,
+): Array<number | 'ellipsis'> {
+    if (lastPage <= 7) {
+        return Array.from({ length: lastPage }, (_, index) => index + 1);
+    }
+
+    const pages: Array<number | 'ellipsis'> = [1];
+
+    if (currentPage > 3) {
+        pages.push('ellipsis');
+    }
+
+    const start = Math.max(2, currentPage - 1);
+    const end = Math.min(lastPage - 1, currentPage + 1);
+
+    for (let page = start; page <= end; page++) {
+        pages.push(page);
+    }
+
+    if (currentPage < lastPage - 2) {
+        pages.push('ellipsis');
+    }
+
+    pages.push(lastPage);
+
+    return pages;
 }
 
 export default function StudentsIndex({
     filters,
     summary,
+    pagination,
     students,
     classes,
 }: StudentsIndexProps) {
@@ -52,11 +110,12 @@ export default function StudentsIndex({
         null,
     );
 
-    const navigateWithFilters = (next: {
+    const buildFilterQuery = (next: {
         semester?: Semester;
         search?: string;
         status?: string;
         class_id?: number | null;
+        page?: number;
     }) => {
         const merged = {
             semester: next.semester ?? filters.semester,
@@ -64,6 +123,7 @@ export default function StudentsIndex({
             status: next.status !== undefined ? next.status : filters.status,
             class_id:
                 next.class_id !== undefined ? next.class_id : filters.class_id,
+            page: next.page ?? 1,
         };
 
         const query: Record<string, string | number> = {
@@ -78,6 +138,21 @@ export default function StudentsIndex({
         if (merged.class_id !== null) {
             query.class_id = merged.class_id;
         }
+        if (merged.page > 1) {
+            query.page = merged.page;
+        }
+
+        return query;
+    };
+
+    const navigateWithFilters = (next: {
+        semester?: Semester;
+        search?: string;
+        status?: string;
+        class_id?: number | null;
+        page?: number;
+    }) => {
+        const query = buildFilterQuery(next);
 
         setIsFiltering(true);
         router.get(
@@ -123,29 +198,53 @@ export default function StudentsIndex({
                     aria-label="Ringkasan jumlah siswa"
                     className="grid grid-cols-1 gap-3 sm:grid-cols-3"
                 >
-                    <div className="rounded-[20px] border border-brand/30 bg-brand-tint p-4">
-                        <p className="text-xs font-semibold text-brand-hover">
-                            Total Siswa
-                        </p>
-                        <p className="mt-1.5 text-2xl font-bold text-ink tabular-nums">
-                            {formatNumber(summary.total)}
-                        </p>
+                    <div className="flex items-center justify-between gap-3 rounded-[20px] border border-brand/30 bg-brand-tint p-4">
+                        <div>
+                            <p className="text-xs font-semibold text-brand-hover">
+                                Total Siswa
+                            </p>
+                            <p className="mt-1.5 text-2xl font-bold text-ink tabular-nums">
+                                {formatNumber(summary.total)}
+                            </p>
+                        </div>
+                        <span
+                            aria-hidden="true"
+                            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white"
+                        >
+                            <RiGraduationCapLine className="size-5" />
+                        </span>
                     </div>
-                    <div className="rounded-[20px] border border-border-subtle bg-card p-4">
-                        <p className="text-xs font-semibold text-ink-muted">
-                            Status Aktif
-                        </p>
-                        <p className="mt-1.5 text-2xl font-bold text-ink tabular-nums">
-                            {formatNumber(summary.active)}
-                        </p>
+                    <div className="flex items-center justify-between gap-3 rounded-[20px] border border-border-subtle bg-card p-4">
+                        <div>
+                            <p className="text-xs font-semibold text-ink-muted">
+                                Status Aktif
+                            </p>
+                            <p className="mt-1.5 text-2xl font-bold text-ink tabular-nums">
+                                {formatNumber(summary.active)}
+                            </p>
+                        </div>
+                        <span
+                            aria-hidden="true"
+                            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-hover"
+                        >
+                            <RiCheckboxCircleLine className="size-5" />
+                        </span>
                     </div>
-                    <div className="rounded-[20px] border border-border-subtle bg-card p-4">
-                        <p className="text-xs font-semibold text-ink-muted">
-                            Menunggu Verifikasi
-                        </p>
-                        <p className="mt-1.5 text-2xl font-bold text-ink tabular-nums">
-                            {formatNumber(summary.pending)}
-                        </p>
+                    <div className="flex items-center justify-between gap-3 rounded-[20px] border border-border-subtle bg-card p-4">
+                        <div>
+                            <p className="text-xs font-semibold text-ink-muted">
+                                Menunggu Verifikasi
+                            </p>
+                            <p className="mt-1.5 text-2xl font-bold text-ink tabular-nums">
+                                {formatNumber(summary.pending)}
+                            </p>
+                        </div>
+                        <span
+                            aria-hidden="true"
+                            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink"
+                        >
+                            <RiTimeLine className="size-5" />
+                        </span>
                     </div>
                 </section>
 
@@ -159,18 +258,30 @@ export default function StudentsIndex({
                                 Cari nama atau NIS siswa
                             </label>
                             <InputGroup>
-                                <InputGroupAddon>
+                                <InputGroupAddon align="inline-start">
                                     <RiSearchLine />
                                 </InputGroupAddon>
                                 <InputGroupInput
                                     id="student-search"
-                                    type="search"
+                                    type="text"
                                     value={searchText}
                                     onChange={(event) =>
                                         setSearchText(event.target.value)
                                     }
                                     placeholder="Cari nama atau NIS siswa..."
                                 />
+                                {searchText !== '' && (
+                                    <InputGroupAddon align="inline-end">
+                                        <InputGroupButton
+                                            size="icon-xs"
+                                            type="button"
+                                            aria-label="Hapus pencarian"
+                                            onClick={() => setSearchText('')}
+                                        >
+                                            <RiCloseLine />
+                                        </InputGroupButton>
+                                    </InputGroupAddon>
+                                )}
                             </InputGroup>
                         </div>
 
@@ -192,7 +303,7 @@ export default function StudentsIndex({
                             >
                                 <SelectTrigger
                                     aria-label="Filter kelas"
-                                    className="h-11 w-full"
+                                    className="w-full"
                                 >
                                     <SelectValue placeholder="Semua Kelas" />
                                 </SelectTrigger>
@@ -229,7 +340,7 @@ export default function StudentsIndex({
                             >
                                 <SelectTrigger
                                     aria-label="Filter status siswa"
-                                    className="h-11 w-full"
+                                    className="w-full"
                                 >
                                     <SelectValue placeholder="Semua Status" />
                                 </SelectTrigger>
@@ -253,11 +364,7 @@ export default function StudentsIndex({
                         </div>
 
                         <div className="md:col-span-2">
-                            <Button
-                                type="submit"
-                                size="lg"
-                                className="h-11 w-full"
-                            >
+                            <Button type="submit" className="w-full">
                                 Terapkan
                             </Button>
                         </div>
@@ -422,6 +529,161 @@ export default function StudentsIndex({
                                         ))}
                                     </tbody>
                                 </table>
+                            </div>
+
+                            <div className="mt-5 flex flex-col items-center justify-between gap-3 border-t border-border-subtle pt-4 sm:flex-row">
+                                <p className="text-xs text-ink-muted tabular-nums">
+                                    Menampilkan{' '}
+                                    <span className="font-semibold text-ink">
+                                        {formatNumber(pagination.from)}–
+                                        {formatNumber(pagination.to)}
+                                    </span>{' '}
+                                    dari{' '}
+                                    <span className="font-semibold text-ink">
+                                        {formatNumber(pagination.total)}
+                                    </span>{' '}
+                                    siswa
+                                </p>
+
+                                {pagination.last_page > 1 && (
+                                    <Pagination className="mx-0 w-auto">
+                                        <PaginationContent>
+                                            <PaginationItem>
+                                                <PaginationPrevious
+                                                    text="Sebelumnya"
+                                                    href={studentsIndex.url({
+                                                        query: buildFilterQuery(
+                                                            {
+                                                                page: Math.max(
+                                                                    1,
+                                                                    pagination.current_page -
+                                                                        1,
+                                                                ),
+                                                            },
+                                                        ),
+                                                    })}
+                                                    aria-disabled={
+                                                        pagination.current_page <=
+                                                        1
+                                                    }
+                                                    className={
+                                                        pagination.current_page <=
+                                                        1
+                                                            ? 'pointer-events-none opacity-50'
+                                                            : undefined
+                                                    }
+                                                    onClick={(event) => {
+                                                        event.preventDefault();
+                                                        if (
+                                                            pagination.current_page >
+                                                            1
+                                                        ) {
+                                                            navigateWithFilters(
+                                                                {
+                                                                    page:
+                                                                        pagination.current_page -
+                                                                        1,
+                                                                },
+                                                            );
+                                                        }
+                                                    }}
+                                                />
+                                            </PaginationItem>
+
+                                            {buildPageTokens(
+                                                pagination.current_page,
+                                                pagination.last_page,
+                                            ).map((token, index) => (
+                                                <PaginationItem
+                                                    key={
+                                                        token === 'ellipsis'
+                                                            ? `ellipsis-${index}`
+                                                            : `page-${token}`
+                                                    }
+                                                >
+                                                    {token === 'ellipsis' ? (
+                                                        <PaginationEllipsis />
+                                                    ) : (
+                                                        <PaginationLink
+                                                            isActive={
+                                                                token ===
+                                                                pagination.current_page
+                                                            }
+                                                            href={studentsIndex.url(
+                                                                {
+                                                                    query: buildFilterQuery(
+                                                                        {
+                                                                            page: token,
+                                                                        },
+                                                                    ),
+                                                                },
+                                                            )}
+                                                            onClick={(
+                                                                event,
+                                                            ) => {
+                                                                event.preventDefault();
+                                                                if (
+                                                                    token !==
+                                                                    pagination.current_page
+                                                                ) {
+                                                                    navigateWithFilters(
+                                                                        {
+                                                                            page: token,
+                                                                        },
+                                                                    );
+                                                                }
+                                                            }}
+                                                        >
+                                                            {token}
+                                                        </PaginationLink>
+                                                    )}
+                                                </PaginationItem>
+                                            ))}
+
+                                            <PaginationItem>
+                                                <PaginationNext
+                                                    text="Berikutnya"
+                                                    href={studentsIndex.url({
+                                                        query: buildFilterQuery(
+                                                            {
+                                                                page: Math.min(
+                                                                    pagination.last_page,
+                                                                    pagination.current_page +
+                                                                        1,
+                                                                ),
+                                                            },
+                                                        ),
+                                                    })}
+                                                    aria-disabled={
+                                                        pagination.current_page >=
+                                                        pagination.last_page
+                                                    }
+                                                    className={
+                                                        pagination.current_page >=
+                                                        pagination.last_page
+                                                            ? 'pointer-events-none opacity-50'
+                                                            : undefined
+                                                    }
+                                                    onClick={(event) => {
+                                                        event.preventDefault();
+                                                        if (
+                                                            pagination.current_page <
+                                                            pagination.last_page
+                                                        ) {
+                                                            navigateWithFilters(
+                                                                {
+                                                                    page:
+                                                                        pagination.current_page +
+                                                                        1,
+                                                                },
+                                                            );
+                                                        }
+                                                    }}
+                                                />
+                                            </PaginationItem>
+                                        </PaginationContent>
+                                    </Pagination>
+                                )}
                             </div>
                         </>
                     )}
