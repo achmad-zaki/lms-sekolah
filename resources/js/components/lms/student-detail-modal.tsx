@@ -52,17 +52,17 @@ export function StudentDetailModal({
                 }
             }}
         >
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
                 {student && (
                     <>
-                        <DialogHeader>
+                        <DialogHeader className="shrink-0 px-6 py-4">
                             <DialogTitle>{student.name}</DialogTitle>
                             <DialogDescription className="tabular-nums">
                                 NIS {student.student_number}
                             </DialogDescription>
                         </DialogHeader>
 
-                        <div className="flex flex-col gap-4">
+                        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-4">
                             <dl className="grid grid-cols-2 gap-3 text-sm">
                                 <div className="rounded-xl bg-shell p-3">
                                     <dt className="text-xs font-medium text-ink-muted">
@@ -111,7 +111,7 @@ export function StudentDetailModal({
                             )}
                         </div>
 
-                        <DialogFooter>
+                        <DialogFooter className="shrink-0 bg-popover px-6 py-4">
                             <Button
                                 type="button"
                                 variant="outline"

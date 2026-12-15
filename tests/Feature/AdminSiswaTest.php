@@ -4,14 +4,14 @@ use App\Enums\StudentStatus;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('admin siswa page lists, filters, creates, and updates student status', function () {
-    $this->get(route('admin.siswa.index', ['page' => 2]))
+    $this->get(route('admin.siswa.index', ['page' => 2, 'per_page' => 25]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('students/index')
-            ->has('students', 10)
+            ->has('students', 25)
             ->where('pagination.current_page', 2)
-            ->where('pagination.per_page', 10)
-            ->where('pagination.total', fn (int $total): bool => $total > 10)
+            ->where('pagination.per_page', 25)
+            ->where('pagination.total', fn (int $total): bool => $total > 25)
         );
 
     $this->get(route('admin.siswa.index', ['status' => 'pending']))

@@ -77,7 +77,11 @@ class SiswaController extends Controller
             return $dateCompare !== 0 ? $dateCompare : ($b['id'] <=> $a['id']);
         });
 
-        $perPage = 10;
+        $perPage = $request->integer('per_page', 10);
+        if (! in_array($perPage, [10, 25, 50, 100], true)) {
+            $perPage = 10;
+        }
+
         $filteredTotal = count($filteredStudents);
         $lastPage = max(1, (int) ceil($filteredTotal / $perPage));
         $currentPage = min(max(1, $request->integer('page', 1)), $lastPage);

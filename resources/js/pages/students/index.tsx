@@ -1,4 +1,4 @@
-import { QuickEntryModal } from '@/components/lms/quick-entry-modal';
+import { CreateStudentModal } from '@/components/lms/create-student-modal';
 import { StatusBadge } from '@/components/lms/status-badge';
 import { StudentDetailModal } from '@/components/lms/student-detail-modal';
 import { Button } from '@/components/ui/button';
@@ -42,6 +42,7 @@ import {
     RiAddLine,
     RiCheckboxCircleLine,
     RiCloseLine,
+    RiDownload2Line,
     RiGraduationCapLine,
     RiSearchLine,
     RiTimeLine,
@@ -112,6 +113,7 @@ export default function StudentsIndex({
     classes,
 }: StudentsIndexProps) {
     const [searchText, setSearchText] = useState(filters.search);
+    const [exportValue, setExportValue] = useState('');
     const [isFiltering, setIsFiltering] = useState(false);
     const [createModalOpen, setCreateModalOpen] = useState(false);
     const [selectedStudent, setSelectedStudent] = useState<StudentRow | null>(
@@ -124,6 +126,7 @@ export default function StudentsIndex({
         status?: string;
         class_id?: number | null;
         page?: number;
+        per_page?: number;
     }) => {
         const merged = {
             semester: next.semester ?? filters.semester,
@@ -132,6 +135,7 @@ export default function StudentsIndex({
             class_id:
                 next.class_id !== undefined ? next.class_id : filters.class_id,
             page: next.page ?? 1,
+            per_page: next.per_page ?? pagination.per_page,
         };
 
         const query: Record<string, string | number> = {
@@ -149,6 +153,9 @@ export default function StudentsIndex({
         if (merged.page > 1) {
             query.page = merged.page;
         }
+        if (merged.per_page !== 10) {
+            query.per_page = merged.per_page;
+        }
 
         return query;
     };
@@ -159,6 +166,7 @@ export default function StudentsIndex({
         status?: string;
         class_id?: number | null;
         page?: number;
+        per_page?: number;
     }) => {
         const query = buildFilterQuery(next);
 
@@ -179,6 +187,51 @@ export default function StudentsIndex({
         navigateWithFilters({ search: searchText });
     };
 
+    const handleExportChange = (value: string) => {
+        setExportValue('');
+
+        if (value === 'excel') {
+            const headers = [
+                'NIS',
+                'Nama Siswa',
+                'Kelas',
+                'Status',
+                'Tanggal Daftar',
+            ];
+            const rows = students.map((student) => [
+                student.student_number,
+                student.name,
+                student.class_name,
+                student.status_label,
+                student.enrolled_label,
+            ]);
+            const csvContent = [headers, ...rows]
+                .map((row) =>
+                    row
+                        .map(
+                            (cell) => `"${String(cell).replaceAll('"', '""')}"`,
+                        )
+                        .join(','),
+                )
+                .join('\n');
+
+            const blob = new Blob([`\uFEFF${csvContent}`], {
+                type: 'text/csv;charset=utf-8;',
+            });
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = `data-siswa-${filters.semester}.csv`;
+            anchor.click();
+            URL.revokeObjectURL(url);
+            return;
+        }
+
+        if (value === 'pdf' || value === 'print') {
+            window.print();
+        }
+    };
+
     return (
         <LmsLayout
             title="Data Siswa"
@@ -187,16 +240,6 @@ export default function StudentsIndex({
             isLoading={isFiltering}
             onSemesterChange={(semester) =>
                 navigateWithFilters({ semester, class_id: null })
-            }
-            headerAction={
-                <Button
-                    type="button"
-                    size="lg"
-                    onClick={() => setCreateModalOpen(true)}
-                >
-                    <RiAddLine data-icon="inline-start" />
-                    Tambah Siswa
-                </Button>
             }
         >
             <Head title="Data Siswa" />
@@ -257,11 +300,57 @@ export default function StudentsIndex({
                 </section>
 
                 <section className="rounded-[20px] border border-border-subtle bg-card p-5">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 className="text-base font-semibold tracking-tight text-ink">
+                                Daftar Siswa
+                            </h2>
+                            <p className="text-xs text-ink-muted">
+                                Kelola data siswa, filter per kelas, dan
+                                pembaruan status.
+                            </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Select
+                                value={exportValue}
+                                onValueChange={handleExportChange}
+                            >
+                                <SelectTrigger
+                                    aria-label="Export data siswa"
+                                    className="w-auto min-w-32 bg-card"
+                                >
+                                    <RiDownload2Line />
+                                    <SelectValue placeholder="Export" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="excel">
+                                            Excel
+                                        </SelectItem>
+                                        <SelectItem value="pdf">PDF</SelectItem>
+                                        <SelectItem value="print">
+                                            Print
+                                        </SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+
+                            <Button
+                                type="button"
+                                onClick={() => setCreateModalOpen(true)}
+                            >
+                                <RiAddLine data-icon="inline-start" />
+                                Tambah Siswa
+                            </Button>
+                        </div>
+                    </div>
+
                     <form
                         onSubmit={handleSearchSubmit}
                         className="grid grid-cols-1 gap-3 md:grid-cols-12"
                     >
-                        <div className="md:col-span-5">
+                        <div className="md:col-span-4">
                             <label htmlFor="student-search" className="sr-only">
                                 Cari nama atau NIS siswa
                             </label>
@@ -293,7 +382,36 @@ export default function StudentsIndex({
                             </InputGroup>
                         </div>
 
-                        <div className="md:col-span-3">
+                        <div className="md:col-span-2">
+                            <Select
+                                value={filters.semester}
+                                onValueChange={(value) =>
+                                    navigateWithFilters({
+                                        semester: value as Semester,
+                                        class_id: null,
+                                    })
+                                }
+                            >
+                                <SelectTrigger
+                                    aria-label="Filter semester"
+                                    className="w-full"
+                                >
+                                    <SelectValue placeholder="Pilih Semester" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectItem value="genap">
+                                            Semester Genap
+                                        </SelectItem>
+                                        <SelectItem value="ganjil">
+                                            Semester Ganjil
+                                        </SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div className="md:col-span-2">
                             <Select
                                 value={
                                     filters.class_id !== null
@@ -475,18 +593,59 @@ export default function StudentsIndex({
                             </div>
 
                             <div className="mt-5 flex flex-col items-center justify-between gap-3 border-t border-border-subtle pt-4 sm:flex-row">
-                                <p className="text-xs text-ink-muted tabular-nums">
-                                    Menampilkan{' '}
-                                    <span className="font-semibold text-ink">
-                                        {formatNumber(pagination.from)}–
-                                        {formatNumber(pagination.to)}
-                                    </span>{' '}
-                                    dari{' '}
-                                    <span className="font-semibold text-ink">
-                                        {formatNumber(pagination.total)}
-                                    </span>{' '}
-                                    siswa
-                                </p>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-xs text-ink-muted">
+                                            Tampilkan
+                                        </span>
+                                        <Select
+                                            value={String(pagination.per_page)}
+                                            onValueChange={(value) =>
+                                                navigateWithFilters({
+                                                    per_page: Number(value),
+                                                    page: 1,
+                                                })
+                                            }
+                                        >
+                                            <SelectTrigger
+                                                size="sm"
+                                                aria-label="Jumlah data per halaman"
+                                                className="w-20"
+                                            >
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectGroup>
+                                                    <SelectItem value="10">
+                                                        10
+                                                    </SelectItem>
+                                                    <SelectItem value="25">
+                                                        25
+                                                    </SelectItem>
+                                                    <SelectItem value="50">
+                                                        50
+                                                    </SelectItem>
+                                                    <SelectItem value="100">
+                                                        100
+                                                    </SelectItem>
+                                                </SelectGroup>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+
+                                    <p className="text-xs text-ink-muted tabular-nums">
+                                        Menampilkan{' '}
+                                        <span className="font-semibold text-ink">
+                                            {formatNumber(pagination.from)}–
+                                            {formatNumber(pagination.to)}
+                                        </span>{' '}
+                                        dari{' '}
+                                        <span className="font-semibold text-ink">
+                                            {formatNumber(pagination.total)}
+                                        </span>{' '}
+                                        siswa
+                                    </p>
+                                </div>
 
                                 {pagination.last_page > 1 && (
                                     <Pagination className="mx-0 w-auto">
@@ -633,12 +792,9 @@ export default function StudentsIndex({
                 </section>
             </div>
 
-            <QuickEntryModal
+            <CreateStudentModal
                 open={createModalOpen}
-                initialTab="student"
-                semester={filters.semester}
                 classes={classes}
-                students={[]}
                 onClose={() => setCreateModalOpen(false)}
             />
 
