@@ -1,44 +1,116 @@
-import { Link, router, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
 import {
     AlertIcon,
-    ChevronRightIcon,
-    ClassesIcon,
     CloseIcon,
     CollapseIcon,
     MenuIcon,
-    OverviewIcon,
-    StudentsIcon,
-    TuitionIcon,
 } from '@/components/lms/icons';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
-import { index as classesIndex } from '@/routes/classes';
-import { index as paymentsIndex } from '@/routes/payments';
-import { index as studentsIndex } from '@/routes/students';
+import { index as absensiIndex } from '@/routes/admin/absensi';
+import { index as akunIndex } from '@/routes/admin/akun';
+import { index as beritaIndex } from '@/routes/admin/berita';
+import { index as fasilitasIndex } from '@/routes/admin/fasilitas';
+import { index as galeriIndex } from '@/routes/admin/galeri';
+import { index as guruIndex } from '@/routes/admin/guru';
+import { index as jadwalPelajaranIndex } from '@/routes/admin/jadwal-pelajaran';
+import { index as kelasIndex } from '@/routes/admin/kelas';
+import { index as kuisIndex } from '@/routes/admin/kuis';
+import { index as mataPelajaranIndex } from '@/routes/admin/mata-pelajaran';
+import { index as materiIndex } from '@/routes/admin/materi';
+import { index as pengajaranIndex } from '@/routes/admin/pengajaran';
+import { index as pengaturanIndex } from '@/routes/admin/pengaturan';
+import { index as pengumumanIndex } from '@/routes/admin/pengumuman';
+import { index as penilaianIndex } from '@/routes/admin/penilaian';
+import { index as prestasiIndex } from '@/routes/admin/prestasi';
+import { index as profilSekolahIndex } from '@/routes/admin/profil-sekolah';
+import { index as rekapAbsensiIndex } from '@/routes/admin/rekap-absensi';
+import { index as rekapNilaiIndex } from '@/routes/admin/rekap-nilai';
+import { index as semesterIndex } from '@/routes/admin/semester';
+import { index as siswaIndex } from '@/routes/admin/siswa';
+import { index as tahunAjaranIndex } from '@/routes/admin/tahun-ajaran';
+import { index as tugasIndex } from '@/routes/admin/tugas';
 import type { Semester } from '@/types';
+import { Link, router, usePage } from '@inertiajs/react';
+import type { RemixiconComponentType } from '@remixicon/react';
+import {
+    RiArrowDownSLine,
+    RiArrowRightSLine,
+    RiBarChartBoxLine,
+    RiBookOpenLine,
+    RiDashboard2Line,
+    RiDatabase2Line,
+    RiGlobalLine,
+    RiGraduationCapLine,
+    RiMegaphoneLine,
+    RiSettings3Line,
+} from '@remixicon/react';
+import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+type AdminNavId =
+    | 'dashboard'
+    | 'data-siswa'
+    | 'data-guru'
+    | 'mata-pelajaran'
+    | 'tahun-ajaran'
+    | 'semester'
+    | 'kelas'
+    | 'penugasan-mengajar'
+    | 'jadwal-pelajaran'
+    | 'materi-pembelajaran'
+    | 'tugas'
+    | 'kuis-ujian'
+    | 'penilaian'
+    | 'absensi'
+    | 'pengumuman'
+    | 'profil-sekolah'
+    | 'berita'
+    | 'fasilitas'
+    | 'prestasi'
+    | 'galeri'
+    | 'rekap-absensi'
+    | 'rekap-nilai'
+    | 'manajemen-akun'
+    | 'pengaturan';
+
+type LegacyNavId = 'students' | 'classes' | 'payments';
 
 interface NavItem {
-    id: 'dashboard' | 'students' | 'classes' | 'payments';
+    id: AdminNavId;
     label: string;
     href: string;
-    Icon: typeof OverviewIcon;
 }
 
 interface NavGroup {
+    id: string;
     title: string;
+    Icon: RemixiconComponentType;
+    collapsible: boolean;
+    standalone?: boolean;
     items: NavItem[];
 }
 
 interface LmsLayoutProps {
     title: string;
-    activeNav: 'dashboard' | 'students' | 'classes' | 'payments';
+    activeNav: AdminNavId | LegacyNavId;
     semester: Semester;
     onSemesterChange: (semester: Semester) => void;
     headerAction?: ReactNode;
     isLoading?: boolean;
     children: ReactNode;
+}
+
+function resolveActiveNavId(activeNav: AdminNavId | LegacyNavId): AdminNavId {
+    switch (activeNav) {
+        case 'students':
+            return 'data-siswa';
+        case 'classes':
+            return 'kelas';
+        case 'payments':
+            return 'dashboard';
+        default:
+            return activeNav;
+    }
 }
 
 export function LmsLayout({
@@ -59,43 +131,216 @@ export function LmsLayout({
     const mobileTriggerRef = useRef<HTMLButtonElement>(null);
     const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
+    const resolvedActiveNav = resolveActiveNavId(activeNav);
     const semesterQuery = { query: { semester } };
     const navGroups: NavGroup[] = [
         {
-            title: 'Akademik',
+            id: 'utama',
+            title: 'Dashboard',
+            Icon: RiDashboard2Line,
+            collapsible: false,
+            standalone: true,
             items: [
                 {
                     id: 'dashboard',
-                    label: 'Ringkasan',
+                    label: 'Dashboard',
                     href: dashboard.url(semesterQuery),
-                    Icon: OverviewIcon,
-                },
-                {
-                    id: 'students',
-                    label: 'Siswa',
-                    href: studentsIndex.url(semesterQuery),
-                    Icon: StudentsIcon,
-                },
-                {
-                    id: 'classes',
-                    label: 'Kelas & Materi',
-                    href: classesIndex.url(semesterQuery),
-                    Icon: ClassesIcon,
                 },
             ],
         },
         {
-            title: 'Administrasi',
+            id: 'master-data',
+            title: 'Master Data',
+            Icon: RiDatabase2Line,
+            collapsible: true,
             items: [
                 {
-                    id: 'payments',
-                    label: 'Pembayaran SPP',
-                    href: paymentsIndex.url(semesterQuery),
-                    Icon: TuitionIcon,
+                    id: 'data-siswa',
+                    label: 'Data Siswa',
+                    href: siswaIndex.url(semesterQuery),
+                },
+                {
+                    id: 'data-guru',
+                    label: 'Data Guru',
+                    href: guruIndex.url(),
+                },
+                {
+                    id: 'mata-pelajaran',
+                    label: 'Mata Pelajaran',
+                    href: mataPelajaranIndex.url(),
+                },
+            ],
+        },
+        {
+            id: 'akademik',
+            title: 'Akademik',
+            Icon: RiGraduationCapLine,
+            collapsible: true,
+            items: [
+                {
+                    id: 'tahun-ajaran',
+                    label: 'Tahun Ajaran',
+                    href: tahunAjaranIndex.url(),
+                },
+                {
+                    id: 'semester',
+                    label: 'Semester',
+                    href: semesterIndex.url(),
+                },
+                {
+                    id: 'kelas',
+                    label: 'Kelas',
+                    href: kelasIndex.url(semesterQuery),
+                },
+                {
+                    id: 'penugasan-mengajar',
+                    label: 'Penugasan Mengajar',
+                    href: pengajaranIndex.url(),
+                },
+                {
+                    id: 'jadwal-pelajaran',
+                    label: 'Jadwal Pelajaran',
+                    href: jadwalPelajaranIndex.url(),
+                },
+            ],
+        },
+        {
+            id: 'pembelajaran',
+            title: 'Pembelajaran',
+            Icon: RiBookOpenLine,
+            collapsible: true,
+            items: [
+                {
+                    id: 'materi-pembelajaran',
+                    label: 'Materi Pembelajaran',
+                    href: materiIndex.url(),
+                },
+                {
+                    id: 'tugas',
+                    label: 'Tugas',
+                    href: tugasIndex.url(),
+                },
+                {
+                    id: 'kuis-ujian',
+                    label: 'Kuis & Ujian',
+                    href: kuisIndex.url(),
+                },
+                {
+                    id: 'penilaian',
+                    label: 'Penilaian',
+                    href: penilaianIndex.url(),
+                },
+                {
+                    id: 'absensi',
+                    label: 'Absensi',
+                    href: absensiIndex.url(),
+                },
+            ],
+        },
+        {
+            id: 'informasi',
+            title: 'Informasi',
+            Icon: RiMegaphoneLine,
+            collapsible: false,
+            items: [
+                {
+                    id: 'pengumuman',
+                    label: 'Pengumuman',
+                    href: pengumumanIndex.url(),
+                },
+            ],
+        },
+        {
+            id: 'website-sekolah',
+            title: 'Website Sekolah',
+            Icon: RiGlobalLine,
+            collapsible: true,
+            items: [
+                {
+                    id: 'profil-sekolah',
+                    label: 'Profil Sekolah',
+                    href: profilSekolahIndex.url(),
+                },
+                {
+                    id: 'berita',
+                    label: 'Berita',
+                    href: beritaIndex.url(),
+                },
+                {
+                    id: 'fasilitas',
+                    label: 'Fasilitas',
+                    href: fasilitasIndex.url(),
+                },
+                {
+                    id: 'prestasi',
+                    label: 'Prestasi',
+                    href: prestasiIndex.url(),
+                },
+                {
+                    id: 'galeri',
+                    label: 'Galeri',
+                    href: galeriIndex.url(),
+                },
+            ],
+        },
+        {
+            id: 'laporan',
+            title: 'Laporan',
+            Icon: RiBarChartBoxLine,
+            collapsible: true,
+            items: [
+                {
+                    id: 'rekap-absensi',
+                    label: 'Rekap Absensi',
+                    href: rekapAbsensiIndex.url(),
+                },
+                {
+                    id: 'rekap-nilai',
+                    label: 'Rekap Nilai',
+                    href: rekapNilaiIndex.url(),
+                },
+            ],
+        },
+        {
+            id: 'sistem',
+            title: 'Sistem',
+            Icon: RiSettings3Line,
+            collapsible: true,
+            items: [
+                {
+                    id: 'manajemen-akun',
+                    label: 'Manajemen Akun',
+                    href: akunIndex.url(),
+                },
+                {
+                    id: 'pengaturan',
+                    label: 'Pengaturan',
+                    href: pengaturanIndex.url(),
                 },
             ],
         },
     ];
+
+    const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(
+        () => {
+            const initial: Record<string, boolean> = {};
+
+            for (const group of navGroups) {
+                if (group.items.some((item) => item.id === resolvedActiveNav)) {
+                    initial[group.id] = true;
+                }
+            }
+
+            return initial;
+        },
+    );
+
+    const toggleGroup = (groupId: string) => {
+        setOpenGroups((prev) => ({
+            ...prev,
+            [groupId]: !prev[groupId],
+        }));
+    };
 
     useEffect(() => {
         const stopNetworkListener = router.on('networkError', () => {
@@ -147,62 +392,190 @@ export function LmsLayout({
     const renderNavList = (collapsed: boolean, onNavigate?: () => void) => (
         <nav
             aria-label="Navigasi utama LMS Sekolah"
-            className="flex flex-col gap-6"
+            className="flex flex-col gap-3"
         >
-            {navGroups.map((group) => (
-                <div key={group.title} className="flex flex-col gap-1.5">
-                    {!collapsed && (
-                        <p className="px-3 text-xs font-semibold text-ink-muted">
-                            {group.title}
-                        </p>
-                    )}
-                    <ul className="flex flex-col gap-1">
-                        {group.items.map((item) => {
-                            const isActive = item.id === activeNav;
-                            const Icon = item.Icon;
+            {navGroups.map((group) => {
+                const GroupIcon = group.Icon;
+                const hasActiveItem = group.items.some(
+                    (item) => item.id === resolvedActiveNav,
+                );
+                const isGroupOpen =
+                    !group.collapsible || Boolean(openGroups[group.id]);
+                const listId = `sidebar-group-${group.id}`;
 
-                            return (
-                                <li key={item.id}>
-                                    <Link
-                                        href={item.href}
-                                        prefetch
-                                        onClick={onNavigate}
-                                        aria-current={
-                                            isActive ? 'page' : undefined
-                                        }
-                                        title={
-                                            collapsed ? item.label : undefined
-                                        }
-                                        className={cn(
-                                            'flex min-h-11 items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium transition-colors duration-150',
-                                            collapsed && 'justify-center px-2',
-                                            isActive
-                                                ? 'bg-brand text-white shadow-xs'
-                                                : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
-                                        )}
-                                    >
-                                        <Icon className="size-5 shrink-0" />
-                                        {collapsed ? (
-                                            <span className="sr-only">
-                                                {item.label}
-                                            </span>
-                                        ) : (
-                                            <>
+                if (collapsed) {
+                    const firstItem = group.items[0];
+                    if (!group.collapsible && firstItem) {
+                        return (
+                            <Link
+                                key={group.id}
+                                href={firstItem.href}
+                                prefetch
+                                title={firstItem.label}
+                                aria-current={
+                                    hasActiveItem ? 'page' : undefined
+                                }
+                                className={cn(
+                                    'flex min-h-11 items-center justify-center rounded-full px-2 py-2 text-sm font-medium transition-colors duration-150',
+                                    hasActiveItem
+                                        ? 'bg-brand text-white shadow-xs'
+                                        : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
+                                )}
+                            >
+                                <GroupIcon
+                                    aria-hidden="true"
+                                    className="size-5 shrink-0"
+                                />
+                                <span className="sr-only">
+                                    {firstItem.label}
+                                </span>
+                            </Link>
+                        );
+                    }
+
+                    return (
+                        <button
+                            key={group.id}
+                            type="button"
+                            title={group.title}
+                            onClick={() => {
+                                setSidebarCollapsed(false);
+                                setOpenGroups((prev) => ({
+                                    ...prev,
+                                    [group.id]: true,
+                                }));
+                            }}
+                            className={cn(
+                                'flex min-h-11 items-center justify-center rounded-full px-2 py-2 text-sm font-medium transition-colors duration-150',
+                                hasActiveItem
+                                    ? 'bg-brand-soft text-brand-hover'
+                                    : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
+                            )}
+                        >
+                            <GroupIcon
+                                aria-hidden="true"
+                                className="size-5 shrink-0"
+                            />
+                            <span className="sr-only">{group.title}</span>
+                        </button>
+                    );
+                }
+
+                if (group.standalone && group.items[0]) {
+                    const directItem = group.items[0];
+                    const isActive = directItem.id === resolvedActiveNav;
+
+                    return (
+                        <Link
+                            key={group.id}
+                            href={directItem.href}
+                            prefetch
+                            onClick={onNavigate}
+                            aria-current={isActive ? 'page' : undefined}
+                            className={cn(
+                                'flex min-h-11 items-center gap-3 rounded-full px-3.5 py-2 text-sm font-medium transition-colors duration-150',
+                                isActive
+                                    ? 'bg-brand text-white shadow-xs'
+                                    : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
+                            )}
+                        >
+                            <GroupIcon
+                                aria-hidden="true"
+                                className="size-5 shrink-0"
+                            />
+                            <span className="flex-1 truncate">
+                                {directItem.label}
+                            </span>
+                        </Link>
+                    );
+                }
+
+                return (
+                    <div key={group.id} className="flex flex-col gap-1">
+                        {group.collapsible ? (
+                            <button
+                                type="button"
+                                onClick={() => toggleGroup(group.id)}
+                                aria-expanded={isGroupOpen}
+                                aria-controls={listId}
+                                className="flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-xs font-semibold text-ink-muted transition-colors duration-150 hover:bg-canvas/70 hover:text-ink"
+                            >
+                                <span className="flex min-w-0 items-center gap-2.5">
+                                    <GroupIcon
+                                        aria-hidden="true"
+                                        className="size-4 shrink-0"
+                                    />
+                                    <span className="truncate">
+                                        {group.title}
+                                    </span>
+                                </span>
+                                {isGroupOpen ? (
+                                    <RiArrowDownSLine
+                                        aria-hidden="true"
+                                        className="size-4 shrink-0 opacity-75"
+                                    />
+                                ) : (
+                                    <RiArrowRightSLine
+                                        aria-hidden="true"
+                                        className="size-4 shrink-0 opacity-75"
+                                    />
+                                )}
+                            </button>
+                        ) : (
+                            <div className="flex items-center gap-2.5 px-3 py-1 text-xs font-semibold text-ink-muted">
+                                <GroupIcon
+                                    aria-hidden="true"
+                                    className="size-4 shrink-0"
+                                />
+                                <span>{group.title}</span>
+                            </div>
+                        )}
+
+                        {isGroupOpen && (
+                            <ul id={listId} className="flex flex-col gap-1">
+                                {group.items.map((item) => {
+                                    const isActive =
+                                        item.id === resolvedActiveNav;
+
+                                    return (
+                                        <li key={item.id}>
+                                            <Link
+                                                href={item.href}
+                                                prefetch
+                                                onClick={onNavigate}
+                                                aria-current={
+                                                    isActive
+                                                        ? 'page'
+                                                        : undefined
+                                                }
+                                                className={cn(
+                                                    'flex min-h-10 items-center gap-3 rounded-full py-2 pr-3.5 pl-4 text-sm font-medium transition-colors duration-150',
+                                                    isActive
+                                                        ? 'bg-brand text-white shadow-xs'
+                                                        : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
+                                                )}
+                                            >
+                                                <div
+                                                    aria-hidden="true"
+                                                    className={cn(
+                                                        'size-1.5 shrink-0 rounded-full',
+                                                        isActive
+                                                            ? 'bg-white'
+                                                            : 'bg-current opacity-60',
+                                                    )}
+                                                />
                                                 <span className="flex-1 truncate">
                                                     {item.label}
                                                 </span>
-                                                {!isActive && (
-                                                    <ChevronRightIcon className="size-3.5 shrink-0 opacity-60" />
-                                                )}
-                                            </>
-                                        )}
-                                    </Link>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </div>
-            ))}
+                                            </Link>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </div>
+                );
+            })}
         </nav>
     );
 
@@ -216,11 +589,11 @@ export function LmsLayout({
                 <aside
                     aria-label="Sidebar navigasi"
                     className={cn(
-                        'hidden shrink-0 flex-col justify-between bg-shell py-6 transition-[width] duration-150 lg:flex',
+                        'hidden shrink-0 flex-col justify-between gap-4 bg-shell py-6 transition-[width] duration-150 lg:sticky lg:top-0 lg:flex lg:max-h-dvh',
                         sidebarCollapsed ? 'w-[84px] px-3' : 'w-64 px-5',
                     )}
                 >
-                    <div className="flex flex-col gap-7">
+                    <div className="flex min-h-0 flex-1 flex-col gap-5">
                         <div
                             className={cn(
                                 'flex items-center gap-2',
@@ -236,12 +609,11 @@ export function LmsLayout({
                                     sidebarCollapsed && 'justify-center',
                                 )}
                             >
-                                <span
-                                    aria-hidden="true"
-                                    className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand text-sm font-bold tracking-tight text-white"
-                                >
-                                    LS
-                                </span>
+                                <img
+                                    src="/images/logo.png"
+                                    alt="Logo LMS Sekolah"
+                                    className="size-9 shrink-0 object-contain"
+                                />
                                 {!sidebarCollapsed && (
                                     <span className="flex flex-col">
                                         <span className="text-base leading-tight font-bold tracking-tight text-ink">
@@ -271,7 +643,9 @@ export function LmsLayout({
                             </button>
                         </div>
 
-                        {renderNavList(sidebarCollapsed)}
+                        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+                            {renderNavList(sidebarCollapsed)}
+                        </div>
                     </div>
 
                     {!sidebarCollapsed && (
@@ -418,17 +792,16 @@ export function LmsLayout({
                         role="dialog"
                         aria-modal="true"
                         aria-label="Menu navigasi LMS Sekolah"
-                        className="relative z-10 flex w-72 max-w-[85vw] flex-col justify-between bg-shell p-5 shadow-xl"
+                        className="relative z-10 flex max-h-dvh w-72 max-w-[85vw] flex-col justify-between gap-4 overflow-y-auto bg-shell p-5 shadow-xl"
                     >
                         <div className="flex flex-col gap-6">
                             <div className="flex items-center justify-between gap-3">
                                 <div className="flex items-center gap-2.5">
-                                    <span
-                                        aria-hidden="true"
-                                        className="flex size-9 items-center justify-center rounded-xl bg-brand text-sm font-bold text-white"
-                                    >
-                                        LS
-                                    </span>
+                                    <img
+                                        src="/images/logo.png"
+                                        alt="Logo LMS Sekolah"
+                                        className="size-9 shrink-0 object-contain"
+                                    />
                                     <div>
                                         <p className="text-base leading-tight font-bold text-ink">
                                             LMS Sekolah

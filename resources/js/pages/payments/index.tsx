@@ -1,12 +1,11 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { markPaid } from '@/actions/App/Http/Controllers/TuitionPaymentController';
 import { PlusIcon } from '@/components/lms/icons';
 import { QuickEntryModal } from '@/components/lms/quick-entry-modal';
 import { StatusBadge } from '@/components/lms/status-badge';
 import { LmsLayout } from '@/layouts/lms-layout';
 import { formatRupiah } from '@/lib/format';
-import { index as paymentsIndex } from '@/routes/payments';
+import { dashboard as paymentsIndex } from '@/routes';
 import type {
     PaymentPeriod,
     PaymentRow,
@@ -68,7 +67,7 @@ export default function PaymentsIndex({
     const handleMarkPaid = (id: number) => {
         setPayingId(id);
         router.patch(
-            markPaid.url(id),
+            paymentsIndex.url(),
             {},
             {
                 preserveScroll: true,

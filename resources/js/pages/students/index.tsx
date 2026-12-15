@@ -6,7 +6,7 @@ import { StatusBadge } from '@/components/lms/status-badge';
 import { StudentDetailModal } from '@/components/lms/student-detail-modal';
 import { LmsLayout } from '@/layouts/lms-layout';
 import { formatNumber } from '@/lib/format';
-import { index as studentsIndex } from '@/routes/students';
+import { index as studentsIndex } from '@/routes/admin/siswa';
 import type { ClassOption, Semester, StudentRow } from '@/types';
 
 interface StudentsIndexProps {

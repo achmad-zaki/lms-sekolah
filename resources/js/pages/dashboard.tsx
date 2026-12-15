@@ -1,6 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { markPaid } from '@/actions/App/Http/Controllers/TuitionPaymentController';
 import { AttendanceLineChart } from '@/components/lms/attendance-line-chart';
 import { EnrollmentBarChart } from '@/components/lms/enrollment-bar-chart';
 import {
@@ -18,8 +17,7 @@ import { LmsLayout } from '@/layouts/lms-layout';
 import { formatDelta, formatNumber, formatRupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
-import { index as paymentsIndex } from '@/routes/payments';
-import { index as studentsIndex } from '@/routes/students';
+import { index as studentsIndex } from '@/routes/admin/siswa';
 import type {
     AttendanceChartData,
     AttendanceDays,
@@ -126,7 +124,7 @@ export default function Dashboard({
     const handleMarkPaid = (paymentId: number) => {
         setPayingId(paymentId);
         router.patch(
-            markPaid.url(paymentId),
+            dashboard.url(),
             {},
             {
                 preserveScroll: true,
@@ -522,7 +520,7 @@ export default function Dashboard({
                                 </select>
 
                                 <Link
-                                    href={paymentsIndex.url({
+                                    href={dashboard.url({
                                         query: { semester: filters.semester },
                                     })}
                                     className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-brand hover:underline"

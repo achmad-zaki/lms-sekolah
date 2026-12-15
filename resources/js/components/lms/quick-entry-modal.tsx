@@ -1,9 +1,9 @@
 import { Form } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import { store as storeStudent } from '@/actions/App/Http/Controllers/StudentController';
-import { store as storePayment } from '@/actions/App/Http/Controllers/TuitionPaymentController';
+import { store as storeStudent } from '@/actions/App/Http/Controllers/Admin/SiswaController';
 import { CloseIcon } from '@/components/lms/icons';
 import { cn } from '@/lib/utils';
+import { dashboard } from '@/routes';
 import type { ClassOption, Semester, StudentOption } from '@/types';
 
 interface QuickEntryModalProps {
@@ -329,7 +329,8 @@ export function QuickEntryModal({
                         aria-labelledby="tab-payment"
                     >
                         <Form
-                            {...storePayment.form()}
+                            action={dashboard.url()}
+                            method="get"
                             resetOnSuccess
                             onSuccess={onClose}
                             className="flex flex-col gap-4"

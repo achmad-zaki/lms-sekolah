@@ -1,10 +1,10 @@
 import { Form, Head, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import { store as storeClass } from '@/actions/App/Http/Controllers/SchoolClassController';
+import { store as storeClass } from '@/actions/App/Http/Controllers/Admin/KelasController';
 import { CloseIcon, PlusIcon } from '@/components/lms/icons';
 import { LmsLayout } from '@/layouts/lms-layout';
 import { cn } from '@/lib/utils';
-import { index as classesIndex } from '@/routes/classes';
+import { index as classesIndex } from '@/routes/admin/kelas';
 import type { SchoolClassRow, Semester } from '@/types';
 
 interface ClassesIndexProps {

@@ -2,35 +2,40 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Carbon;
 
-/**
- * @property int $id
- * @property string $name
- * @property string $email
- * @property Carbon|null $email_verified_at
- * @property string $password
- * @property string|null $remember_token
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
- */
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use Notifiable;
+
+    protected $table = 'users';
 
     /**
-     * Get the attributes that should be cast.
-     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'nama',
+        'username',
+        'email',
+        'password',
+        'role',
+        'foto_profil',
+        'is_aktif',
+        'wajib_ganti_password',
+    ];
+
+    /**
+     * @var list<string>
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -38,6 +43,48 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_aktif' => 'boolean',
+            'wajib_ganti_password' => 'boolean',
         ];
+    }
+
+    /**
+     * @return HasOne<Siswa, $this>
+     */
+    public function siswa(): HasOne
+    {
+        return $this->hasOne(Siswa::class, 'user_id');
+    }
+
+    /**
+     * @return HasOne<Guru, $this>
+     */
+    public function guru(): HasOne
+    {
+        return $this->hasOne(Guru::class, 'user_id');
+    }
+
+    /**
+     * @return HasMany<Pengumuman, $this>
+     */
+    public function pengumuman(): HasMany
+    {
+        return $this->hasMany(Pengumuman::class, 'pembuat_id');
+    }
+
+    /**
+     * @return HasMany<Berita, $this>
+     */
+    public function berita(): HasMany
+    {
+        return $this->hasMany(Berita::class, 'penulis_id');
+    }
+
+    /**
+     * @return HasMany<Absensi, $this>
+     */
+    public function absensiDicatat(): HasMany
+    {
+        return $this->hasMany(Absensi::class, 'dicatat_oleh');
     }
 }

@@ -1,0 +1,27 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('mata_pelajaran', function (Blueprint $table): void {
+            $table->id();
+            $table->string('kode_mapel', 20)->unique();
+            $table->string('nama_mapel');
+            $table->enum('kelompok', ['umum', 'peminatan', 'muatan_lokal'])->default('umum');
+            $table->unsignedTinyInteger('kkm')->default(75);
+            $table->text('deskripsi')->nullable();
+            $table->boolean('is_aktif')->default(true);
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('mata_pelajaran');
+    }
+};

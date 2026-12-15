@@ -1,13 +1,18 @@
-@import 'tailwindcss';
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:is(.dark *));
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        "Instrument Sans", ui-sans-serif, system-ui, sans-serif,
+        "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+        "Noto Color Emoji";
 
     --color-shell: #f7f8f6;
     --color-canvas: #eaece9;
@@ -28,7 +33,7 @@
     --color-navy-soft: #dbeafe;
     --color-navy-ink: #1e40af;
 
-    --color-accent: #b45309;
+    --color-amber-accent: #b45309;
     --color-accent-soft: #fef3c7;
     --color-accent-ink: #92400e;
 
@@ -41,6 +46,8 @@
         color-scheme: light;
         background-color: var(--color-shell);
         color: var(--color-ink);
+        scroll-behavior: smooth;
+        @apply font-sans;
     }
 
     a[href],
@@ -48,26 +55,26 @@
     summary,
     select,
     label[for],
-    label:has(> input[type='checkbox'], > input[type='radio']),
-    [role='button'],
-    [role='link'],
-    [role='tab'],
-    [role='menuitem'],
-    [role='option'],
-    [role='switch'],
-    input[type='checkbox'],
-    input[type='radio'],
-    input[type='file'],
-    input[type='submit'],
-    input[type='button'],
-    input[type='reset'],
-    input[type='range'],
-    input[type='color'] {
+    label:has(> input[type="checkbox"], > input[type="radio"]),
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="option"],
+    [role="switch"],
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="file"],
+    input[type="submit"],
+    input[type="button"],
+    input[type="reset"],
+    input[type="range"],
+    input[type="color"] {
         cursor: pointer;
     }
 
     :disabled,
-    [aria-disabled='true'] {
+    [aria-disabled="true"] {
         cursor: not-allowed;
     }
 
@@ -86,6 +93,16 @@
 
     dialog::backdrop {
         background-color: rgb(20 35 31 / 0.45);
+    }
+    * {
+        @apply border-border outline-ring/50;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+    button:not(:disabled),
+    [role="button"]:not(:disabled) {
+        cursor: pointer;
     }
 }
 
@@ -119,4 +136,122 @@
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
+}
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans:
+        "Instrument Sans", "Inter Variable", ui-sans-serif, system-ui,
+        sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+        "Noto Color Emoji";
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    --background: #f7f8f6;
+    --foreground: #14231f;
+    --card: #ffffff;
+    --card-foreground: #14231f;
+    --popover: #ffffff;
+    --popover-foreground: #14231f;
+    --primary: #0f6e56;
+    --primary-foreground: #ffffff;
+    --secondary: #eaece9;
+    --secondary-foreground: #14231f;
+    --muted: #eaece9;
+    --muted-foreground: #4a5954;
+    --accent: #e8f5f0;
+    --accent-foreground: #0b5643;
+    --destructive: #991b1b;
+    --destructive-foreground: #ffffff;
+    --border: #d5dbd7;
+    --input: #d5dbd7;
+    --ring: #0f6e56;
+    --chart-1: #0f6e56;
+    --chart-2: #1d4e89;
+    --chart-3: #b45309;
+    --chart-4: #6e8e83;
+    --chart-5: #991b1b;
+    --radius: 0.625rem;
+    --sidebar: #f7f8f6;
+    --sidebar-foreground: #14231f;
+    --sidebar-primary: #0f6e56;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #eaece9;
+    --sidebar-accent-foreground: #14231f;
+    --sidebar-border: #d5dbd7;
+    --sidebar-ring: #0f6e56;
+}
+
+.dark {
+    --background: #0d1714;
+    --foreground: #f2f5f3;
+    --card: #14231f;
+    --card-foreground: #f2f5f3;
+    --popover: #14231f;
+    --popover-foreground: #f2f5f3;
+    --primary: #2eb892;
+    --primary-foreground: #091c16;
+    --secondary: #1d312b;
+    --secondary-foreground: #f2f5f3;
+    --muted: #1d312b;
+    --muted-foreground: #9eb0aa;
+    --accent: #183a30;
+    --accent-foreground: #d9efe7;
+    --destructive: #f87171;
+    --destructive-foreground: #1f0909;
+    --border: rgb(217 239 231 / 14%);
+    --input: rgb(217 239 231 / 18%);
+    --ring: #2eb892;
+    --chart-1: #2eb892;
+    --chart-2: #60a5fa;
+    --chart-3: #f59e0b;
+    --chart-4: #6e8e83;
+    --chart-5: #f87171;
+    --sidebar: #101d19;
+    --sidebar-foreground: #f2f5f3;
+    --sidebar-primary: #2eb892;
+    --sidebar-primary-foreground: #091c16;
+    --sidebar-accent: #1d312b;
+    --sidebar-accent-foreground: #f2f5f3;
+    --sidebar-border: rgb(217 239 231 / 14%);
+    --sidebar-ring: #2eb892;
 }

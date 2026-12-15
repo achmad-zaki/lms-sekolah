@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import { updateStatus } from '@/actions/App/Http/Controllers/StudentController';
+import { update as updateStatus } from '@/actions/App/Http/Controllers/Admin/SiswaController';
 import { CloseIcon } from '@/components/lms/icons';
 import { StatusBadge } from '@/components/lms/status-badge';
 import type { StudentRow, StudentStatusValue } from '@/types';

@@ -17,7 +17,7 @@ const SERIES_STYLE: Record<
     GradeLevelValue,
     { stroke: string; dotClass: string }
 > = {
-    X: { stroke: '#B45309', dotClass: 'bg-accent' },
+    X: { stroke: '#B45309', dotClass: 'bg-chart-3' },
     XI: { stroke: '#1D4E89', dotClass: 'bg-navy' },
     XII: { stroke: '#0F6E56', dotClass: 'bg-brand' },
 };

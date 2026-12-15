@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Enums\GradeLevel;
+use App\Support\HardcodedLmsData;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +21,17 @@ class StoreSchoolClassRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'max:32', 'unique:school_classes,code'],
+            'code' => [
+                'required',
+                'string',
+                'max:32',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $existingCodes = array_column(HardcodedLmsData::classes(), 'code');
+                    if (in_array(strtoupper((string) $value), $existingCodes, true)) {
+                        $fail('Kode kelas sudah digunakan.');
+                    }
+                },
+            ],
             'name' => ['required', 'string', 'max:80'],
             'grade_level' => ['required', Rule::enum(GradeLevel::class)],
             'homeroom_teacher' => ['required', 'string', 'max:120'],
