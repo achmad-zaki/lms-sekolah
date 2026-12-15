@@ -605,16 +605,16 @@ export function LmsLayout({
     );
 
     return (
-        <div className="min-h-dvh bg-shell text-ink">
+        <div className="fixed inset-0 overflow-hidden overscroll-none bg-shell text-ink">
             <a href="#main-content" className="skip-link">
                 Lewati ke konten utama
             </a>
 
-            <div className="mx-auto flex min-h-dvh max-w-[1600px]">
+            <div className="mx-auto flex h-full max-w-[1600px]">
                 <aside
                     aria-label="Sidebar navigasi"
                     className={cn(
-                        'hidden shrink-0 flex-col justify-between gap-4 bg-shell py-6 transition-[width] duration-150 lg:sticky lg:top-0 lg:flex lg:max-h-dvh',
+                        'hidden h-full shrink-0 flex-col justify-between gap-4 bg-shell py-6 transition-[width] duration-150 lg:flex',
                         sidebarCollapsed ? 'w-[84px] px-3' : 'w-64 px-5',
                     )}
                 >
@@ -686,8 +686,8 @@ export function LmsLayout({
                     )}
                 </aside>
 
-                <div className="flex min-w-0 flex-1 flex-col lg:pr-5 lg:pb-5">
-                    <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 bg-shell/95 px-4 py-3.5 backdrop-blur-xs sm:px-6 lg:static lg:bg-shell lg:px-2 lg:py-5 lg:backdrop-blur-none">
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:pr-5">
+                    <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 bg-shell px-4 py-3.5 sm:px-6 lg:px-2 lg:py-5">
                         <div className="flex min-w-0 items-center gap-3">
                             <Button
                                 type="button"
@@ -766,7 +766,7 @@ export function LmsLayout({
                         id="main-content"
                         tabIndex={-1}
                         aria-busy={isLoading}
-                        className="flex-1 bg-canvas p-3.5 sm:p-5 md:rounded-[24px] lg:p-6"
+                        className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-canvas p-3.5 sm:p-5 md:rounded-t-[24px] lg:p-6"
                     >
                         {networkError && (
                             <div
