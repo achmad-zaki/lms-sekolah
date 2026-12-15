@@ -417,7 +417,7 @@ export function LmsLayout({
     const renderNavList = (collapsed: boolean, onNavigate?: () => void) => (
         <nav
             aria-label="Navigasi utama LMS Sekolah"
-            className="flex flex-col gap-3"
+            className="flex flex-col gap-1.5"
         >
             {navGroups.map((group) => {
                 const GroupIcon = group.Icon;
@@ -498,7 +498,7 @@ export function LmsLayout({
                             onClick={onNavigate}
                             aria-current={isActive ? 'page' : undefined}
                             className={cn(
-                                'flex min-h-11 items-center gap-3 rounded-full px-3.5 py-2 text-sm font-medium transition-colors duration-150',
+                                'flex min-h-10 items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors duration-150',
                                 isActive
                                     ? 'bg-brand text-white shadow-xs'
                                     : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
@@ -523,12 +523,17 @@ export function LmsLayout({
                                 onClick={() => toggleGroup(group.id)}
                                 aria-expanded={isGroupOpen}
                                 aria-controls={listId}
-                                className="flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-xs font-semibold text-ink-muted transition-colors duration-150 hover:bg-canvas/70 hover:text-ink"
+                                className={cn(
+                                    'flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-left text-sm font-medium transition-colors duration-150',
+                                    hasActiveItem
+                                        ? 'text-ink'
+                                        : 'text-ink-muted hover:bg-canvas hover:text-ink',
+                                )}
                             >
-                                <span className="flex min-w-0 items-center gap-2.5">
+                                <span className="flex min-w-0 items-center gap-3">
                                     <GroupIcon
                                         aria-hidden="true"
-                                        className="size-4 shrink-0"
+                                        className="size-5 shrink-0"
                                     />
                                     <span className="truncate">
                                         {group.title}
@@ -547,17 +552,20 @@ export function LmsLayout({
                                 )}
                             </button>
                         ) : (
-                            <div className="flex items-center gap-2.5 px-3 py-1 text-xs font-semibold text-ink-muted">
+                            <div className="flex min-h-10 items-center gap-3 px-3.5 py-2 text-sm font-medium text-ink-muted">
                                 <GroupIcon
                                     aria-hidden="true"
-                                    className="size-4 shrink-0"
+                                    className="size-5 shrink-0"
                                 />
-                                <span>{group.title}</span>
+                                <span className="truncate">{group.title}</span>
                             </div>
                         )}
 
                         {isGroupOpen && (
-                            <ul id={listId} className="flex flex-col gap-1">
+                            <ul
+                                id={listId}
+                                className="border-border-hairline/80 ml-6 flex flex-col gap-1 border-l pl-3"
+                            >
                                 {group.items.map((item) => {
                                     const isActive =
                                         item.id === resolvedActiveNav;
@@ -574,7 +582,7 @@ export function LmsLayout({
                                                         : undefined
                                                 }
                                                 className={cn(
-                                                    'flex min-h-10 items-center gap-3 rounded-full py-2 pr-3.5 pl-4 text-sm font-medium transition-colors duration-150',
+                                                    'flex min-h-9 items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm font-medium transition-colors duration-150',
                                                     isActive
                                                         ? 'bg-brand text-white shadow-xs'
                                                         : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',

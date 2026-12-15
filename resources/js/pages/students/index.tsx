@@ -46,14 +46,13 @@ import { LmsLayout } from '@/layouts/lms-layout';
 import { formatTanggalIndonesia } from '@/lib/date';
 import { formatNumber } from '@/lib/format';
 import { index as studentsIndex } from '@/routes/admin/siswa';
-import type { ClassOption, Semester, StudentRow } from '@/types';
+import type { ClassOption, StudentRow } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import {
     RiAddLine,
     RiCheckboxCircleLine,
     RiCloseLine,
     RiDeleteBinLine,
-    RiDownload2Line,
     RiEditLine,
     RiGraduationCapLine,
     RiSearchLine,
@@ -72,7 +71,6 @@ interface PaginationMeta {
 
 interface StudentsIndexProps {
     filters: {
-        semester: Semester;
         search: string;
         status: string;
         class_id: number | null;
@@ -125,7 +123,6 @@ export default function StudentsIndex({
     classes,
 }: StudentsIndexProps) {
     const [searchText, setSearchText] = useState(filters.search);
-    const [exportValue, setExportValue] = useState('');
     const [isFiltering, setIsFiltering] = useState(false);
     const [createModalOpen, setCreateModalOpen] = useState(false);
     const [editingStudent, setEditingStudent] = useState<StudentRow | null>(
@@ -140,7 +137,6 @@ export default function StudentsIndex({
     );
 
     const buildFilterQuery = (next: {
-        semester?: Semester;
         search?: string;
         status?: string;
         class_id?: number | null;
@@ -148,7 +144,6 @@ export default function StudentsIndex({
         per_page?: number;
     }) => {
         const merged = {
-            semester: next.semester ?? filters.semester,
             search: next.search !== undefined ? next.search : filters.search,
             status: next.status !== undefined ? next.status : filters.status,
             class_id:
@@ -157,9 +152,7 @@ export default function StudentsIndex({
             per_page: next.per_page ?? pagination.per_page,
         };
 
-        const query: Record<string, string | number> = {
-            semester: merged.semester,
-        };
+        const query: Record<string, string | number> = {};
         if (merged.search.trim() !== '') {
             query.search = merged.search.trim();
         }
@@ -180,7 +173,6 @@ export default function StudentsIndex({
     };
 
     const navigateWithFilters = (next: {
-        semester?: Semester;
         search?: string;
         status?: string;
         class_id?: number | null;
@@ -209,7 +201,6 @@ export default function StudentsIndex({
     const handleResetFilters = () => {
         setSearchText('');
         navigateWithFilters({
-            semester: 'genap',
             search: '',
             status: '',
             class_id: null,
@@ -234,67 +225,18 @@ export default function StudentsIndex({
     };
 
     const hasActiveFilters =
-        filters.semester !== 'genap' ||
         filters.search !== '' ||
         filters.status !== '' ||
         filters.class_id !== null ||
         pagination.per_page !== 10 ||
         searchText !== '';
 
-    const handleExportChange = (value: string) => {
-        setExportValue('');
-
-        if (value === 'excel') {
-            const headers = [
-                'NIS',
-                'Nama Siswa',
-                'Kelas',
-                'Status',
-                'Tanggal Daftar',
-            ];
-            const rows = students.map((student) => [
-                student.student_number,
-                student.name,
-                student.class_name,
-                student.status_label,
-                formatTanggalIndonesia(student.enrolled_at),
-            ]);
-            const csvContent = [headers, ...rows]
-                .map((row) =>
-                    row
-                        .map(
-                            (cell) => `"${String(cell).replaceAll('"', '""')}"`,
-                        )
-                        .join(','),
-                )
-                .join('\n');
-
-            const blob = new Blob([`\uFEFF${csvContent}`], {
-                type: 'text/csv;charset=utf-8;',
-            });
-            const url = URL.createObjectURL(blob);
-            const anchor = document.createElement('a');
-            anchor.href = url;
-            anchor.download = `data-siswa-${filters.semester}.csv`;
-            anchor.click();
-            URL.revokeObjectURL(url);
-            return;
-        }
-
-        if (value === 'pdf' || value === 'print') {
-            window.print();
-        }
-    };
-
     return (
         <LmsLayout
             title="Data Siswa"
             activeNav="students"
-            semester={filters.semester}
+            semester="genap"
             isLoading={isFiltering}
-            onSemesterChange={(semester) =>
-                navigateWithFilters({ semester, class_id: null })
-            }
         >
             <Head title="Data Siswa" />
 
@@ -338,7 +280,7 @@ export default function StudentsIndex({
                     <div className="flex items-center justify-between gap-3 rounded-[20px] border border-border-subtle bg-card p-4">
                         <div>
                             <p className="text-xs font-semibold text-ink-muted">
-                                Menunggu Verifikasi
+                                Siswa Pindah
                             </p>
                             <p className="mt-1.5 text-2xl font-bold text-ink tabular-nums">
                                 {formatNumber(summary.pending)}
@@ -366,30 +308,6 @@ export default function StudentsIndex({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                            <Select
-                                value={exportValue}
-                                onValueChange={handleExportChange}
-                            >
-                                <SelectTrigger
-                                    aria-label="Export data siswa"
-                                    className="w-auto min-w-32 bg-card"
-                                >
-                                    <RiDownload2Line />
-                                    <SelectValue placeholder="Export" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectGroup>
-                                        <SelectItem value="excel">
-                                            Excel
-                                        </SelectItem>
-                                        <SelectItem value="pdf">PDF</SelectItem>
-                                        <SelectItem value="print">
-                                            Print
-                                        </SelectItem>
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-
                             <Button
                                 type="button"
                                 onClick={() => setCreateModalOpen(true)}
@@ -404,7 +322,7 @@ export default function StudentsIndex({
                         onSubmit={handleSearchSubmit}
                         className="grid grid-cols-1 gap-3 md:grid-cols-12"
                     >
-                        <div className="md:col-span-3">
+                        <div className="md:col-span-5">
                             <label htmlFor="student-search" className="sr-only">
                                 Cari nama atau NIS siswa
                             </label>
@@ -434,35 +352,6 @@ export default function StudentsIndex({
                                     </InputGroupAddon>
                                 )}
                             </InputGroup>
-                        </div>
-
-                        <div className="md:col-span-2">
-                            <Select
-                                value={filters.semester}
-                                onValueChange={(value) =>
-                                    navigateWithFilters({
-                                        semester: value as Semester,
-                                        class_id: null,
-                                    })
-                                }
-                            >
-                                <SelectTrigger
-                                    aria-label="Filter semester"
-                                    className="w-full"
-                                >
-                                    <SelectValue placeholder="Pilih Semester" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectGroup>
-                                        <SelectItem value="genap">
-                                            Semester Genap
-                                        </SelectItem>
-                                        <SelectItem value="ganjil">
-                                            Semester Ganjil
-                                        </SelectItem>
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
                         </div>
 
                         <div className="md:col-span-2">
@@ -529,13 +418,16 @@ export default function StudentsIndex({
                                         <SelectItem value="all">
                                             Semua Status
                                         </SelectItem>
-                                        <SelectItem value="active">
+                                        <SelectItem value="aktif">
                                             Aktif
                                         </SelectItem>
-                                        <SelectItem value="pending">
-                                            Menunggu
+                                        <SelectItem value="pindah">
+                                            Pindah
                                         </SelectItem>
-                                        <SelectItem value="inactive">
+                                        <SelectItem value="lulus">
+                                            Lulus
+                                        </SelectItem>
+                                        <SelectItem value="nonaktif">
                                             Nonaktif
                                         </SelectItem>
                                     </SelectGroup>
@@ -547,14 +439,15 @@ export default function StudentsIndex({
                             <Button type="submit" className="flex-1">
                                 Terapkan
                             </Button>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={!hasActiveFilters}
-                                onClick={handleResetFilters}
-                            >
-                                Reset Filter
-                            </Button>
+                            {hasActiveFilters && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={handleResetFilters}
+                                >
+                                    Reset Filter
+                                </Button>
+                            )}
                         </div>
                     </form>
 
@@ -569,14 +462,16 @@ export default function StudentsIndex({
                                 siswa baru.
                             </p>
                             <div className="mt-4 flex flex-wrap justify-center gap-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="lg"
-                                    onClick={handleResetFilters}
-                                >
-                                    Reset Filter
-                                </Button>
+                                {hasActiveFilters && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="lg"
+                                        onClick={handleResetFilters}
+                                    >
+                                        Reset Filter
+                                    </Button>
+                                )}
                                 <Button
                                     type="button"
                                     size="lg"

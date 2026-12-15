@@ -1,16 +1,23 @@
 <?php
 
-use App\Enums\StudentStatus;
+use App\Enums\SiswaStatus;
+use App\Models\Absensi;
+use App\Models\Guru;
 use App\Models\Kelas;
+use App\Models\MataPelajaran;
+use App\Models\Pengajaran;
+use App\Models\SesiAbsensi;
 use App\Models\Siswa;
+use App\Models\User;
 use Database\Seeders\LmsDataSeeder;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('admin siswa page lists, filters, creates, updates, and deletes student in database', function () {
     $this->seed(LmsDataSeeder::class);
 
     $schoolClass = Kelas::query()
-        ->whereHas('semester', fn ($query) => $query->where('jenis', 'genap'))
+        ->aktifDiSemesterAktif()
         ->firstOrFail();
 
     $this->get(route('admin.siswa.index', ['page' => 2, 'per_page' => 25]))
@@ -29,7 +36,7 @@ test('admin siswa page lists, filters, creates, updates, and deletes student in 
         'gender' => 'P',
         'email' => 'aisyah.wulandari@siswa.sekolah.sch.id',
         'school_class_id' => $schoolClass->id,
-        'status' => StudentStatus::Active->value,
+        'status' => SiswaStatus::Aktif->value,
         'enrolled_at' => now()->addDay()->toDateString(),
     ])->assertRedirect()->assertSessionHas('success');
 
@@ -49,7 +56,7 @@ test('admin siswa page lists, filters, creates, updates, and deletes student in 
     $this->patch(route('admin.siswa.update', $createdStudent->id), [
         'name' => 'Aisyah Diperbarui',
         'gender' => 'L',
-        'status' => StudentStatus::Pending->value,
+        'status' => SiswaStatus::Pindah->value,
     ])->assertRedirect()->assertSessionHas('success');
 
     expect($createdStudent->fresh()?->nama_lengkap)->toBe('Aisyah Diperbarui');
@@ -61,4 +68,95 @@ test('admin siswa page lists, filters, creates, updates, and deletes student in 
         ->assertSessionHas('success');
 
     expect(Siswa::query()->whereKey($createdStudent->id)->exists())->toBeFalse();
+});
+
+test('admin siswa validates duplicate username, inactive semester class, and blocks deleting student with academic history', function () {
+    $this->seed(LmsDataSeeder::class);
+
+    $activeClass = Kelas::query()->aktifDiSemesterAktif()->firstOrFail();
+    $inactiveSemesterClass = Kelas::query()
+        ->whereHas('semester', fn ($query) => $query->where('is_aktif', false))
+        ->firstOrFail();
+
+    User::query()->create([
+        'nama' => 'Admin Sekolah',
+        'username' => '202699010',
+        'email' => 'admin.test@sekolah.sch.id',
+        'password' => Hash::make('secret'),
+        'role' => 'admin',
+        'is_aktif' => true,
+        'wajib_ganti_password' => false,
+    ]);
+
+    $this->post(route('admin.siswa.store'), [
+        'student_number' => '202699010',
+        'name' => 'Budi Bentrok',
+        'gender' => 'L',
+        'email' => 'budi.bentrok@siswa.sekolah.sch.id',
+        'school_class_id' => $activeClass->id,
+        'status' => SiswaStatus::Aktif->value,
+        'enrolled_at' => now()->toDateString(),
+    ])->assertSessionHasErrors('student_number');
+
+    $this->post(route('admin.siswa.store'), [
+        'student_number' => '202699011',
+        'name' => 'Citra Semester Lama',
+        'gender' => 'P',
+        'school_class_id' => $inactiveSemesterClass->id,
+        'status' => SiswaStatus::Aktif->value,
+        'enrolled_at' => now()->toDateString(),
+    ])->assertSessionHasErrors('school_class_id');
+
+    $existingStudent = Siswa::query()->with('user')->firstOrFail();
+
+    $this->post(route('admin.siswa.store'), [
+        'student_number' => $existingStudent->nis,
+        'name' => 'Duplikat NIS',
+        'gender' => 'L',
+        'email' => $existingStudent->user?->email,
+        'school_class_id' => $activeClass->id,
+        'status' => SiswaStatus::Aktif->value,
+        'enrolled_at' => now()->toDateString(),
+    ])->assertSessionHasErrors(['student_number', 'email']);
+
+    $this->get(route('admin.siswa.index', [
+        'status' => SiswaStatus::Pindah->value,
+        'class_id' => $activeClass->id,
+    ]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('students/index')
+        ->where('filters.status', SiswaStatus::Pindah->value)
+        ->where('filters.class_id', $activeClass->id)
+    );
+
+    $student = $existingStudent;
+    $guru = Guru::query()->firstOrFail();
+    $mapel = MataPelajaran::query()->create([
+        'kode_mapel' => 'MTK-01',
+        'nama_mapel' => 'Matematika',
+        'kelompok' => 'umum',
+        'is_aktif' => true,
+    ]);
+    $pengajaran = Pengajaran::query()->create([
+        'kelas_id' => $activeClass->id,
+        'mata_pelajaran_id' => $mapel->id,
+        'guru_id' => $guru->id,
+        'is_aktif' => true,
+    ]);
+    $sesi = SesiAbsensi::query()->create([
+        'pengajaran_id' => $pengajaran->id,
+        'tanggal' => now()->toDateString(),
+        'pertemuan_ke' => 1,
+        'is_terbuka' => true,
+    ]);
+    Absensi::query()->create([
+        'sesi_absensi_id' => $sesi->id,
+        'siswa_id' => $student->id,
+        'status' => 'hadir',
+    ]);
+
+    $this->delete(route('admin.siswa.destroy', $student->id))
+        ->assertRedirect()
+        ->assertSessionHas('error');
+
+    expect(Siswa::query()->whereKey($student->id)->exists())->toBeTrue();
 });

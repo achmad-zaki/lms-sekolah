@@ -2,10 +2,11 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\StudentStatus;
+use App\Enums\SiswaStatus;
 use App\Models\Kelas;
 use App\Models\Siswa;
 use App\Models\User;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -35,6 +36,7 @@ class UpdateStudentRequest extends FormRequest
                 'string',
                 'max:30',
                 Rule::unique(Siswa::class, 'nis')->ignore($studentId),
+                Rule::unique(User::class, 'username')->ignore($userId),
             ],
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'gender' => ['sometimes', 'required', Rule::in(['L', 'P'])],
@@ -48,9 +50,13 @@ class UpdateStudentRequest extends FormRequest
                 'sometimes',
                 'required',
                 'integer',
-                Rule::exists(Kelas::class, 'id'),
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (! Kelas::query()->aktifDiSemesterAktif()->whereKey((int) $value)->exists()) {
+                        $fail('Kelas yang dipilih tidak aktif atau tidak ditemukan.');
+                    }
+                },
             ],
-            'status' => ['required', Rule::enum(StudentStatus::class)],
+            'status' => ['required', Rule::enum(SiswaStatus::class)],
             'enrolled_at' => ['sometimes', 'required', 'date'],
         ];
     }
@@ -62,7 +68,7 @@ class UpdateStudentRequest extends FormRequest
     {
         return [
             'student_number.required' => 'NIS wajib diisi.',
-            'student_number.unique' => 'NIS tersebut sudah terdaftar.',
+            'student_number.unique' => 'NIS atau username tersebut sudah terdaftar.',
             'name.required' => 'Nama lengkap siswa wajib diisi.',
             'gender.required' => 'Jenis kelamin wajib dipilih.',
             'gender.in' => 'Jenis kelamin tidak valid.',

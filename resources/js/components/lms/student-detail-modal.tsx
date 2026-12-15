@@ -134,11 +134,11 @@ export function StudentDetailModal({
                                 Tutup
                             </Button>
 
-                            {student.status !== 'active' ? (
+                            {student.status !== 'aktif' ? (
                                 <Button
                                     type="button"
                                     disabled={submitting}
-                                    onClick={() => handleStatusUpdate('active')}
+                                    onClick={() => handleStatusUpdate('aktif')}
                                 >
                                     {submitting
                                         ? 'Memperbarui...'
@@ -150,7 +150,7 @@ export function StudentDetailModal({
                                     variant="destructive"
                                     disabled={submitting}
                                     onClick={() =>
-                                        handleStatusUpdate('inactive')
+                                        handleStatusUpdate('nonaktif')
                                     }
                                 >
                                     {submitting

@@ -91,7 +91,7 @@ export function CreateStudentModal({
         gender: student?.gender ?? '',
         email: student?.email ?? '',
         school_class_id: defaultClassId,
-        status: student?.status ?? 'pending',
+        status: student?.status ?? 'aktif',
     });
 
     useEffect(() => {
@@ -108,7 +108,7 @@ export function CreateStudentModal({
             school_class_id: student?.school_class_id
                 ? String(student.school_class_id)
                 : '',
-            status: student?.status ?? 'pending',
+            status: student?.status ?? 'aktif',
         });
         clearErrors();
     }, [open, student, classes, todayIso, setData, clearErrors]);
@@ -417,17 +417,18 @@ export function CreateStudentModal({
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectGroup>
-                                                <SelectItem value="pending">
-                                                    Menunggu Verifikasi
-                                                </SelectItem>
-                                                <SelectItem value="active">
+                                                <SelectItem value="aktif">
                                                     Aktif
                                                 </SelectItem>
-                                                {isEditing && (
-                                                    <SelectItem value="inactive">
-                                                        Nonaktif
-                                                    </SelectItem>
-                                                )}
+                                                <SelectItem value="pindah">
+                                                    Pindah
+                                                </SelectItem>
+                                                <SelectItem value="lulus">
+                                                    Lulus
+                                                </SelectItem>
+                                                <SelectItem value="nonaktif">
+                                                    Nonaktif
+                                                </SelectItem>
                                             </SelectGroup>
                                         </SelectContent>
                                     </Select>

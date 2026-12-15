@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -93,5 +94,16 @@ class Kelas extends Model
     public function pengumuman(): HasMany
     {
         return $this->hasMany(Pengumuman::class, 'kelas_id');
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeAktifDiSemesterAktif(Builder $query): Builder
+    {
+        return $query
+            ->where('is_aktif', true)
+            ->whereHas('semester', fn (Builder $semesterQuery): Builder => $semesterQuery->where('is_aktif', true));
     }
 }

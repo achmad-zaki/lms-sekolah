@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\StudentStatus;
+use App\Enums\SiswaStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreStudentRequest;
 use App\Http\Requests\UpdateStudentRequest;
@@ -23,16 +23,11 @@ class SiswaController extends Controller
 {
     public function index(Request $request): Response
     {
-        $semester = $request->string('semester')->toString();
-        if (! in_array($semester, ['genap', 'ganjil'], true)) {
-            $semester = 'genap';
-        }
-
         $search = trim($request->string('search')->toString());
         $status = $request->string('status')->toString();
         $classId = $request->integer('class_id');
 
-        if (StudentStatus::tryFrom($status) === null) {
+        if (SiswaStatus::tryFrom($status) === null) {
             $status = '';
         }
 
@@ -42,21 +37,20 @@ class SiswaController extends Controller
         }
 
         $classes = Kelas::query()
-            ->whereHas('semester', fn (Builder $query): Builder => $query->where('jenis', $semester))
-            ->where('is_aktif', true)
+            ->aktifDiSemesterAktif()
             ->orderByRaw("CASE tingkat WHEN 'X' THEN 1 WHEN 'XI' THEN 2 WHEN 'XII' THEN 3 ELSE 4 END")
             ->orderBy('nama_kelas')
             ->get(['id', 'nama_kelas', 'tingkat']);
 
         $baseQuery = KelasSiswa::query()
-            ->whereHas('kelas.semester', fn (Builder $query): Builder => $query->where('jenis', $semester));
+            ->whereHas('kelas.semester', fn (Builder $query): Builder => $query->where('is_aktif', true));
 
         $totalInSemester = (clone $baseQuery)->count();
         $activeCount = (clone $baseQuery)
-            ->whereHas('siswa', fn (Builder $query): Builder => $query->where('status', StudentStatus::Active->toDatabaseValue()))
+            ->whereHas('siswa', fn (Builder $query): Builder => $query->where('status', SiswaStatus::Aktif->value))
             ->count();
         $pendingCount = (clone $baseQuery)
-            ->whereHas('siswa', fn (Builder $query): Builder => $query->where('status', StudentStatus::Pending->toDatabaseValue()))
+            ->whereHas('siswa', fn (Builder $query): Builder => $query->where('status', SiswaStatus::Pindah->value))
             ->count();
 
         $filteredQuery = (clone $baseQuery)
@@ -70,8 +64,7 @@ class SiswaController extends Controller
                 });
             })
             ->when($status !== '', function (Builder $query) use ($status): void {
-                $dbStatus = StudentStatus::from($status)->toDatabaseValue();
-                $query->whereHas('siswa', fn (Builder $siswaQuery): Builder => $siswaQuery->where('status', $dbStatus));
+                $query->whereHas('siswa', fn (Builder $siswaQuery): Builder => $siswaQuery->where('status', $status));
             })
             ->when($classId > 0, fn (Builder $query): Builder => $query->where('kelas_id', $classId))
             ->orderByDesc('tanggal_masuk')
@@ -85,7 +78,7 @@ class SiswaController extends Controller
             ->map(function (KelasSiswa $enrollment): array {
                 /** @var Siswa $siswa */
                 $siswa = $enrollment->siswa;
-                $studentStatus = StudentStatus::fromDatabase($siswa->status);
+                $studentStatus = SiswaStatus::from($siswa->status);
                 $enrolledAt = CarbonImmutable::parse($enrollment->tanggal_masuk ?? $siswa->created_at ?? now());
 
                 return [
@@ -101,14 +94,12 @@ class SiswaController extends Controller
                     'status' => $studentStatus->value,
                     'status_label' => $studentStatus->label(),
                     'enrolled_at' => $enrolledAt->toDateString(),
-                    'enrolled_label' => $enrolledAt->format('d/m/Y'),
                 ];
             })
             ->all();
 
         return Inertia::render('students/index', [
             'filters' => [
-                'semester' => $semester,
                 'search' => $search,
                 'status' => $status,
                 'class_id' => $classId > 0 ? $classId : null,
@@ -135,8 +126,6 @@ class SiswaController extends Controller
         ]);
     }
 
-    public function create(): void {}
-
     public function store(StoreStudentRequest $request): RedirectResponse
     {
         $studentNumber = trim($request->string('student_number')->toString());
@@ -144,7 +133,7 @@ class SiswaController extends Controller
         $gender = $request->string('gender')->toString();
         $email = $request->filled('email') ? trim($request->string('email')->toString()) : null;
         $schoolClassId = $request->integer('school_class_id');
-        $status = StudentStatus::from($request->string('status')->toString());
+        $status = SiswaStatus::from($request->string('status')->toString());
         $enrolledAt = CarbonImmutable::parse($request->string('enrolled_at')->toString());
 
         $siswa = DB::transaction(function () use ($studentNumber, $name, $gender, $email, $schoolClassId, $status, $enrolledAt): Siswa {
@@ -170,7 +159,7 @@ class SiswaController extends Controller
                 'tempat_lahir' => '-',
                 'tanggal_lahir' => '2008-01-01',
                 'tahun_masuk' => $enrolledAt->year,
-                'status' => $status->toDatabaseValue(),
+                'status' => $status->value,
             ]);
 
             KelasSiswa::query()->create([
@@ -185,10 +174,6 @@ class SiswaController extends Controller
 
         return back()->with('success', "Data siswa {$siswa->nama_lengkap} berhasil disimpan.");
     }
-
-    public function show(): void {}
-
-    public function edit(): void {}
 
     public function update(UpdateStudentRequest $request, Siswa $siswa): RedirectResponse
     {
@@ -208,7 +193,7 @@ class SiswaController extends Controller
             }
 
             if ($request->filled('status')) {
-                $updates['status'] = StudentStatus::from($request->string('status')->toString())->toDatabaseValue();
+                $updates['status'] = SiswaStatus::from($request->string('status')->toString())->value;
             }
 
             if ($request->filled('enrolled_at')) {
@@ -274,6 +259,14 @@ class SiswaController extends Controller
 
     public function destroy(Siswa $siswa): RedirectResponse
     {
+        $hasAcademicHistory = $siswa->absensi()->exists()
+            || $siswa->pengumpulanTugas()->exists()
+            || $siswa->pengerjaanKuis()->exists();
+
+        if ($hasAcademicHistory) {
+            return back()->with('error', 'Siswa memiliki riwayat akademik dan tidak dapat dihapus.');
+        }
+
         $name = $siswa->nama_lengkap;
 
         DB::transaction(function () use ($siswa): void {

@@ -83,7 +83,7 @@ Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
-    Route::resource('siswa', AdminSiswaController::class);
+    Route::resource('siswa', AdminSiswaController::class)->except(['create', 'show', 'edit']);
     Route::resource('guru', AdminGuruController::class);
     Route::resource('mata-pelajaran', AdminMataPelajaranController::class);
     Route::resource('tahun-ajaran', AdminTahunAjaranController::class);

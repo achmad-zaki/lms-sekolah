@@ -16,23 +16,4 @@ enum StudentStatus: string
             self::Inactive => 'Nonaktif',
         };
     }
-
-    public function toDatabaseValue(): string
-    {
-        return match ($this) {
-            self::Active => 'aktif',
-            self::Pending => 'pindah',
-            self::Inactive => 'nonaktif',
-        };
-    }
-
-    public static function fromDatabase(string $status): self
-    {
-        return match ($status) {
-            'aktif' => self::Active,
-            'pindah' => self::Pending,
-            'nonaktif', 'lulus' => self::Inactive,
-            default => self::Active,
-        };
-    }
 }

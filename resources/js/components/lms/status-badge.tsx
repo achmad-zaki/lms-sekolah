@@ -14,11 +14,23 @@ export function StatusBadge({ status, label, className }: StatusBadgeProps) {
             tone: 'bg-brand-soft text-brand-hover',
             Icon: CheckCircleIcon,
         },
+        aktif: {
+            tone: 'bg-brand-soft text-brand-hover',
+            Icon: CheckCircleIcon,
+        },
         paid: {
             tone: 'bg-brand-soft text-brand-hover',
             Icon: CheckCircleIcon,
         },
+        lulus: {
+            tone: 'bg-brand-soft text-brand-hover',
+            Icon: CheckCircleIcon,
+        },
         pending: {
+            tone: 'bg-accent-soft text-accent-ink',
+            Icon: ClockIcon,
+        },
+        pindah: {
             tone: 'bg-accent-soft text-accent-ink',
             Icon: ClockIcon,
         },
@@ -27,6 +39,10 @@ export function StatusBadge({ status, label, className }: StatusBadgeProps) {
             Icon: AlertIcon,
         },
         inactive: {
+            tone: 'bg-canvas text-ink-muted',
+            Icon: AlertIcon,
+        },
+        nonaktif: {
             tone: 'bg-canvas text-ink-muted',
             Icon: AlertIcon,
         },

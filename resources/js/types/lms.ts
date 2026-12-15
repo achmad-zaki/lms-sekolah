@@ -2,7 +2,14 @@ export type Semester = 'genap' | 'ganjil';
 export type EnrollmentRange = '6m' | '12m';
 export type AttendanceDays = 7 | 15 | 30;
 export type PaymentPeriod = 'this_month' | 'last_month' | 'all';
-export type StudentStatusValue = 'active' | 'pending' | 'inactive';
+export type StudentStatusValue =
+    | 'active'
+    | 'pending'
+    | 'inactive'
+    | 'aktif'
+    | 'lulus'
+    | 'pindah'
+    | 'nonaktif';
 export type PaymentStatusValue = 'paid' | 'pending' | 'overdue';
 export type GradeLevelValue = 'X' | 'XI' | 'XII';
 
@@ -81,7 +88,7 @@ export interface StudentRow {
     status: StudentStatusValue;
     status_label: string;
     enrolled_at: string;
-    enrolled_label: string;
+    enrolled_label?: string;
 }
 
 export interface PaymentRow {
