@@ -1,0 +1,122 @@
+@import 'tailwindcss';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@theme {
+    --font-sans:
+        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+
+    --color-shell: #f7f8f6;
+    --color-canvas: #eaece9;
+    --color-card: #ffffff;
+    --color-border-subtle: #d5dbd7;
+    --color-border-control: #6e7e78;
+
+    --color-ink: #14231f;
+    --color-ink-muted: #4a5954;
+
+    --color-brand: #0f6e56;
+    --color-brand-hover: #0b5643;
+    --color-brand-soft: #d9efe7;
+    --color-brand-tint: #e8f5f0;
+    --color-brand-bar-border: #6e8e83;
+
+    --color-navy: #1d4e89;
+    --color-navy-soft: #dbeafe;
+    --color-navy-ink: #1e40af;
+
+    --color-accent: #b45309;
+    --color-accent-soft: #fef3c7;
+    --color-accent-ink: #92400e;
+
+    --color-danger: #991b1b;
+    --color-danger-soft: #fee2e2;
+}
+
+@layer base {
+    html {
+        color-scheme: light;
+        background-color: var(--color-shell);
+        color: var(--color-ink);
+    }
+
+    a[href],
+    button,
+    summary,
+    select,
+    label[for],
+    label:has(> input[type='checkbox'], > input[type='radio']),
+    [role='button'],
+    [role='link'],
+    [role='tab'],
+    [role='menuitem'],
+    [role='option'],
+    [role='switch'],
+    input[type='checkbox'],
+    input[type='radio'],
+    input[type='file'],
+    input[type='submit'],
+    input[type='button'],
+    input[type='reset'],
+    input[type='range'],
+    input[type='color'] {
+        cursor: pointer;
+    }
+
+    :disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
+
+    :where(
+        a[href],
+        button,
+        input,
+        select,
+        textarea,
+        summary,
+        [tabindex]
+    ):focus-visible {
+        outline: 2px solid var(--color-brand);
+        outline-offset: 2px;
+    }
+
+    dialog::backdrop {
+        background-color: rgb(20 35 31 / 0.45);
+    }
+}
+
+.skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-radius: 0.5rem;
+    background-color: var(--color-ink);
+    color: #ffffff;
+    padding: 0.625rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.skip-link:focus {
+    top: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
