@@ -25,6 +25,14 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { LmsLayout } from '@/layouts/lms-layout';
 import { formatNumber } from '@/lib/format';
 import { index as studentsIndex } from '@/routes/admin/siswa';
@@ -407,111 +415,46 @@ export default function StudentsIndex({
                         </div>
                     ) : (
                         <>
-                            <ul className="mt-5 flex flex-col divide-y divide-border-subtle md:hidden">
-                                {students.map((student) => (
-                                    <li
-                                        key={student.id}
-                                        className="flex items-center justify-between gap-3 py-3"
-                                    >
-                                        <div className="min-w-0">
-                                            <p className="truncate text-sm font-semibold text-ink">
-                                                {student.name}
-                                            </p>
-                                            <p className="text-xs text-ink-muted tabular-nums">
-                                                NIS {student.student_number} ·{' '}
-                                                {student.class_name}
-                                            </p>
-                                            <div className="mt-1.5">
-                                                <StatusBadge
-                                                    status={student.status}
-                                                    label={student.status_label}
-                                                />
-                                            </div>
-                                        </div>
-                                        <Button
-                                            type="button"
-                                            variant="secondary"
-                                            size="sm"
-                                            onClick={() =>
-                                                setSelectedStudent(student)
-                                            }
-                                            className="shrink-0"
-                                        >
-                                            Detail
-                                        </Button>
-                                    </li>
-                                ))}
-                            </ul>
-
-                            <div className="mt-5 hidden md:block">
-                                <table className="w-full border-collapse text-left text-sm">
-                                    <thead>
-                                        <tr className="border-b border-border-subtle text-xs font-semibold text-ink-muted">
-                                            <th
-                                                scope="col"
-                                                className="pr-3 pb-2.5"
-                                            >
-                                                NIS
-                                            </th>
-                                            <th
-                                                scope="col"
-                                                className="pr-3 pb-2.5"
-                                            >
-                                                Nama Siswa
-                                            </th>
-                                            <th
-                                                scope="col"
-                                                className="pr-3 pb-2.5"
-                                            >
-                                                Kelas
-                                            </th>
-                                            <th
-                                                scope="col"
-                                                className="pr-3 pb-2.5"
-                                            >
-                                                Status
-                                            </th>
-                                            <th
-                                                scope="col"
-                                                className="pr-3 pb-2.5"
-                                            >
+                            <div className="mt-5 overflow-auto">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>NIS</TableHead>
+                                            <TableHead>Nama Siswa</TableHead>
+                                            <TableHead>Kelas</TableHead>
+                                            <TableHead>Status</TableHead>
+                                            <TableHead>
                                                 Tanggal Daftar
-                                            </th>
-                                            <th
-                                                scope="col"
-                                                className="pb-2.5 text-right"
-                                            >
+                                            </TableHead>
+                                            <TableHead className="text-right">
                                                 Aksi
-                                            </th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border-subtle">
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
                                         {students.map((student) => (
-                                            <tr
-                                                key={student.id}
-                                                className="hover:bg-shell/70"
-                                            >
-                                                <td className="py-3 pr-3 text-xs font-medium text-ink-muted tabular-nums">
+                                            <TableRow key={student.id}>
+                                                <TableCell className="text-xs font-medium text-muted-foreground tabular-nums">
                                                     {student.student_number}
-                                                </td>
-                                                <td className="py-3 pr-3 font-semibold text-ink">
+                                                </TableCell>
+                                                <TableCell className="font-semibold">
                                                     {student.name}
-                                                </td>
-                                                <td className="py-3 pr-3 text-xs font-medium text-ink">
+                                                </TableCell>
+                                                <TableCell className="text-xs font-medium">
                                                     {student.class_name}
-                                                </td>
-                                                <td className="py-3 pr-3">
+                                                </TableCell>
+                                                <TableCell>
                                                     <StatusBadge
                                                         status={student.status}
                                                         label={
                                                             student.status_label
                                                         }
                                                     />
-                                                </td>
-                                                <td className="py-3 pr-3 text-xs font-medium text-ink-muted tabular-nums">
+                                                </TableCell>
+                                                <TableCell className="text-xs font-medium text-muted-foreground tabular-nums">
                                                     {student.enrolled_label}
-                                                </td>
-                                                <td className="py-3 text-right">
+                                                </TableCell>
+                                                <TableCell className="text-right">
                                                     <Button
                                                         type="button"
                                                         variant="secondary"
@@ -524,11 +467,11 @@ export default function StudentsIndex({
                                                     >
                                                         Detail
                                                     </Button>
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         ))}
-                                    </tbody>
-                                </table>
+                                    </TableBody>
+                                </Table>
                             </div>
 
                             <div className="mt-5 flex flex-col items-center justify-between gap-3 border-t border-border-subtle pt-4 sm:flex-row">
