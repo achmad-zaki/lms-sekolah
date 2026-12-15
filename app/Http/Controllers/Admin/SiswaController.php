@@ -93,6 +93,8 @@ class SiswaController extends Controller
                     'school_class_id' => $enrollment->kelas_id,
                     'student_number' => $siswa->nis,
                     'name' => $siswa->nama_lengkap,
+                    'gender' => $siswa->jenis_kelamin,
+                    'gender_label' => $siswa->jenis_kelamin === 'P' ? 'Perempuan' : 'Laki-laki',
                     'email' => $siswa->user->email ?? '',
                     'class_name' => $enrollment->kelas->nama_kelas ?? '-',
                     'homeroom_teacher' => $enrollment->kelas?->waliKelas->nama_lengkap ?? '-',
@@ -139,12 +141,13 @@ class SiswaController extends Controller
     {
         $studentNumber = trim($request->string('student_number')->toString());
         $name = trim($request->string('name')->toString());
+        $gender = $request->string('gender')->toString();
         $email = $request->filled('email') ? trim($request->string('email')->toString()) : null;
         $schoolClassId = $request->integer('school_class_id');
         $status = StudentStatus::from($request->string('status')->toString());
         $enrolledAt = CarbonImmutable::parse($request->string('enrolled_at')->toString());
 
-        $siswa = DB::transaction(function () use ($studentNumber, $name, $email, $schoolClassId, $status, $enrolledAt): Siswa {
+        $siswa = DB::transaction(function () use ($studentNumber, $name, $gender, $email, $schoolClassId, $status, $enrolledAt): Siswa {
             $user = null;
 
             if ($email !== null) {
@@ -163,7 +166,7 @@ class SiswaController extends Controller
                 'user_id' => $user?->id,
                 'nis' => $studentNumber,
                 'nama_lengkap' => $name,
-                'jenis_kelamin' => 'L',
+                'jenis_kelamin' => $gender,
                 'tempat_lahir' => '-',
                 'tanggal_lahir' => '2008-01-01',
                 'tahun_masuk' => $enrolledAt->year,
@@ -198,6 +201,10 @@ class SiswaController extends Controller
 
             if ($request->filled('name')) {
                 $updates['nama_lengkap'] = trim($request->string('name')->toString());
+            }
+
+            if ($request->filled('gender')) {
+                $updates['jenis_kelamin'] = $request->string('gender')->toString();
             }
 
             if ($request->filled('status')) {

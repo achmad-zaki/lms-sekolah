@@ -102,6 +102,17 @@ export function StudentDetailModal({
                                         )}
                                     </dd>
                                 </div>
+                                <div className="col-span-2 rounded-xl bg-shell p-3">
+                                    <dt className="text-xs font-medium text-ink-muted">
+                                        Jenis Kelamin
+                                    </dt>
+                                    <dd className="mt-1 font-semibold text-ink">
+                                        {student.gender_label ??
+                                            (student.gender === 'P'
+                                                ? 'Perempuan'
+                                                : 'Laki-laki')}
+                                    </dd>
+                                </div>
                             </dl>
 
                             {student.email && (

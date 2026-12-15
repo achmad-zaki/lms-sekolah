@@ -26,6 +26,7 @@ test('admin siswa page lists, filters, creates, updates, and deletes student in 
     $this->post(route('admin.siswa.store'), [
         'student_number' => '202699002',
         'name' => 'Aisyah Wulandari',
+        'gender' => 'P',
         'email' => 'aisyah.wulandari@siswa.sekolah.sch.id',
         'school_class_id' => $schoolClass->id,
         'status' => StudentStatus::Active->value,
@@ -35,6 +36,7 @@ test('admin siswa page lists, filters, creates, updates, and deletes student in 
     $createdStudent = Siswa::query()->where('nis', '202699002')->first();
     expect($createdStudent)->not->toBeNull();
     expect($createdStudent?->nama_lengkap)->toBe('Aisyah Wulandari');
+    expect($createdStudent?->jenis_kelamin)->toBe('P');
 
     $this->get(route('admin.siswa.index', ['search' => '202699002']))
         ->assertOk()
@@ -46,10 +48,12 @@ test('admin siswa page lists, filters, creates, updates, and deletes student in 
 
     $this->patch(route('admin.siswa.update', $createdStudent->id), [
         'name' => 'Aisyah Diperbarui',
+        'gender' => 'L',
         'status' => StudentStatus::Pending->value,
     ])->assertRedirect()->assertSessionHas('success');
 
     expect($createdStudent->fresh()?->nama_lengkap)->toBe('Aisyah Diperbarui');
+    expect($createdStudent->fresh()?->jenis_kelamin)->toBe('L');
     expect($createdStudent->fresh()?->status)->toBe('pindah');
 
     $this->delete(route('admin.siswa.destroy', $createdStudent->id))

@@ -37,6 +37,7 @@ class UpdateStudentRequest extends FormRequest
                 Rule::unique(Siswa::class, 'nis')->ignore($studentId),
             ],
             'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'gender' => ['sometimes', 'required', Rule::in(['L', 'P'])],
             'email' => [
                 'nullable',
                 'email',
@@ -63,6 +64,8 @@ class UpdateStudentRequest extends FormRequest
             'student_number.required' => 'NIS wajib diisi.',
             'student_number.unique' => 'NIS tersebut sudah terdaftar.',
             'name.required' => 'Nama lengkap siswa wajib diisi.',
+            'gender.required' => 'Jenis kelamin wajib dipilih.',
+            'gender.in' => 'Jenis kelamin tidak valid.',
             'email.email' => 'Format alamat email tidak valid.',
             'email.unique' => 'Alamat email tersebut sudah digunakan.',
             'school_class_id.required' => 'Pilih kelas untuk siswa.',

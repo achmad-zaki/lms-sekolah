@@ -56,6 +56,7 @@ interface StudentFormData {
     student_number: string;
     enrolled_at: string;
     name: string;
+    gender: string;
     email: string;
     school_class_id: string;
     status: string;
@@ -87,6 +88,7 @@ export function CreateStudentModal({
         student_number: student?.student_number ?? '',
         enrolled_at: student?.enrolled_at ?? todayIso,
         name: student?.name ?? '',
+        gender: student?.gender ?? '',
         email: student?.email ?? '',
         school_class_id: defaultClassId,
         status: student?.status ?? 'pending',
@@ -101,6 +103,7 @@ export function CreateStudentModal({
             student_number: student?.student_number ?? '',
             enrolled_at: student?.enrolled_at ?? todayIso,
             name: student?.name ?? '',
+            gender: student?.gender ?? '',
             email: student?.email ?? '',
             school_class_id: student?.school_class_id
                 ? String(student.school_class_id)
@@ -283,26 +286,67 @@ export function CreateStudentModal({
                                 )}
                             </Field>
 
-                            <Field data-invalid={Boolean(errors.email)}>
-                                <FieldLabel htmlFor="create-student-email">
-                                    Email Siswa (opsional)
-                                </FieldLabel>
-                                <Input
-                                    id="create-student-email"
-                                    name="email"
-                                    type="email"
-                                    value={data.email}
-                                    onChange={(event) => {
-                                        setData('email', event.target.value);
-                                        clearErrors('email');
-                                    }}
-                                    placeholder="nama@siswa.sekolah.sch.id"
-                                    aria-invalid={Boolean(errors.email)}
-                                />
-                                {errors.email && (
-                                    <FieldError>{errors.email}</FieldError>
-                                )}
-                            </Field>
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <Field data-invalid={Boolean(errors.gender)}>
+                                    <FieldLabel htmlFor="create-student-gender">
+                                        Jenis Kelamin
+                                    </FieldLabel>
+                                    <Select
+                                        value={data.gender}
+                                        onValueChange={(value) => {
+                                            setData('gender', value);
+                                            clearErrors('gender');
+                                        }}
+                                    >
+                                        <SelectTrigger
+                                            id="create-student-gender"
+                                            className="w-full"
+                                            aria-invalid={Boolean(
+                                                errors.gender,
+                                            )}
+                                        >
+                                            <SelectValue placeholder="Pilih jenis kelamin" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                <SelectItem value="L">
+                                                    Laki-laki
+                                                </SelectItem>
+                                                <SelectItem value="P">
+                                                    Perempuan
+                                                </SelectItem>
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                    {errors.gender && (
+                                        <FieldError>{errors.gender}</FieldError>
+                                    )}
+                                </Field>
+
+                                <Field data-invalid={Boolean(errors.email)}>
+                                    <FieldLabel htmlFor="create-student-email">
+                                        Email Siswa (opsional)
+                                    </FieldLabel>
+                                    <Input
+                                        id="create-student-email"
+                                        name="email"
+                                        type="email"
+                                        value={data.email}
+                                        onChange={(event) => {
+                                            setData(
+                                                'email',
+                                                event.target.value,
+                                            );
+                                            clearErrors('email');
+                                        }}
+                                        placeholder="nama@siswa.sekolah.sch.id"
+                                        aria-invalid={Boolean(errors.email)}
+                                    />
+                                    {errors.email && (
+                                        <FieldError>{errors.email}</FieldError>
+                                    )}
+                                </Field>
+                            </div>
 
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <Field

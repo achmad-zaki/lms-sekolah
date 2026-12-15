@@ -73,6 +73,8 @@ export interface StudentRow {
     school_class_id?: number;
     student_number: string;
     name: string;
+    gender?: 'L' | 'P';
+    gender_label?: string;
     email: string | null;
     class_name: string;
     homeroom_teacher: string;
