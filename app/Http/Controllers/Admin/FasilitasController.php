@@ -3,20 +3,136 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreFasilitasRequest;
+use App\Http\Requests\UpdateFasilitasRequest;
+use App\Models\Fasilitas;
+use App\Support\ImageUploadHelper;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class FasilitasController extends Controller
 {
-    public function index(): void {}
+    public function index(Request $request): Response
+    {
+        $search = trim($request->string('search')->toString());
+        $status = $request->string('status')->toString();
 
-    public function create(): void {}
+        if (! in_array($status, ['aktif', 'nonaktif'], true)) {
+            $status = '';
+        }
 
-    public function store(): void {}
+        $perPage = $request->integer('per_page', 10);
+        if (! in_array($perPage, [10, 25, 50, 100], true)) {
+            $perPage = 10;
+        }
 
-    public function show(): void {}
+        $totalCount = Fasilitas::query()->count();
+        $activeCount = Fasilitas::query()->where('is_aktif', true)->count();
+        $inactiveCount = Fasilitas::query()->where('is_aktif', false)->count();
 
-    public function edit(): void {}
+        $paginator = Fasilitas::query()
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $nested) use ($search): void {
+                    $nested->where('nama', 'like', "%{$search}%")
+                        ->orWhere('kategori', 'like', "%{$search}%")
+                        ->orWhere('deskripsi', 'like', "%{$search}%");
+                });
+            })
+            ->when($status !== '', fn (Builder $query): Builder => $query->where('is_aktif', $status === 'aktif'))
+            ->orderBy('urutan')
+            ->orderByDesc('id')
+            ->paginate($perPage);
 
-    public function update(): void {}
+        $facilities = $paginator->getCollection()
+            ->map(function (Fasilitas $fasilitas): array {
+                return [
+                    'id' => $fasilitas->id,
+                    'nama' => $fasilitas->nama,
+                    'kategori' => $fasilitas->kategori,
+                    'deskripsi' => $fasilitas->deskripsi,
+                    'path_gambar' => $fasilitas->path_gambar,
+                    'kapasitas' => $fasilitas->kapasitas,
+                    'urutan' => $fasilitas->urutan,
+                    'is_aktif' => $fasilitas->is_aktif,
+                    'status_label' => $fasilitas->is_aktif ? 'Aktif' : 'Nonaktif',
+                ];
+            })
+            ->all();
 
-    public function destroy(): void {}
+        return Inertia::render('facilities/index', [
+            'filters' => [
+                'search' => $search,
+                'status' => $status,
+            ],
+            'summary' => [
+                'total' => $totalCount,
+                'active' => $activeCount,
+                'inactive' => $inactiveCount,
+            ],
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'from' => $paginator->firstItem() ?? 0,
+                'to' => $paginator->lastItem() ?? 0,
+            ],
+            'facilities' => $facilities,
+        ]);
+    }
+
+    public function store(StoreFasilitasRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+        $imagePath = ImageUploadHelper::store(
+            $request->file('gambar'),
+            'fasilitas',
+            filled($validated['path_gambar'] ?? null) ? $validated['path_gambar'] : null,
+        );
+
+        Fasilitas::query()->create([
+            'nama' => $validated['nama'],
+            'kategori' => filled($validated['kategori'] ?? null) ? $validated['kategori'] : null,
+            'deskripsi' => filled($validated['deskripsi'] ?? null) ? $validated['deskripsi'] : null,
+            'path_gambar' => $imagePath,
+            'kapasitas' => $validated['kapasitas'] ?? null,
+            'urutan' => (int) $validated['urutan'],
+            'is_aktif' => (bool) $validated['is_aktif'],
+        ]);
+
+        return back()->with('success', 'Fasilitas berhasil ditambahkan.');
+    }
+
+    public function update(UpdateFasilitasRequest $request, Fasilitas $fasilitas): RedirectResponse
+    {
+        $validated = $request->validated();
+        $imagePath = ImageUploadHelper::store(
+            $request->file('gambar'),
+            'fasilitas',
+            filled($validated['path_gambar'] ?? null) ? $validated['path_gambar'] : null,
+        );
+
+        $fasilitas->update([
+            'nama' => $validated['nama'],
+            'kategori' => filled($validated['kategori'] ?? null) ? $validated['kategori'] : null,
+            'deskripsi' => filled($validated['deskripsi'] ?? null) ? $validated['deskripsi'] : null,
+            'path_gambar' => $imagePath,
+            'kapasitas' => $validated['kapasitas'] ?? null,
+            'urutan' => (int) $validated['urutan'],
+            'is_aktif' => (bool) $validated['is_aktif'],
+        ]);
+
+        return back()->with('success', 'Fasilitas berhasil diperbarui.');
+    }
+
+    public function destroy(Fasilitas $fasilitas): RedirectResponse
+    {
+        ImageUploadHelper::deleteIfLocal($fasilitas->path_gambar);
+        $fasilitas->delete();
+
+        return back()->with('success', 'Fasilitas berhasil dihapus.');
+    }
 }

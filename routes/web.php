@@ -104,13 +104,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::resource('pengumuman', AdminPengumumanController::class)->except(['create', 'show', 'edit']);
 
     Route::get('/profil-sekolah', [AdminProfilSekolahController::class, 'index'])->name('profil-sekolah.index');
-    Route::get('/profil-sekolah/edit', [AdminProfilSekolahController::class, 'edit'])->name('profil-sekolah.edit');
     Route::put('/profil-sekolah', [AdminProfilSekolahController::class, 'update'])->name('profil-sekolah.update');
 
-    Route::resource('berita', AdminBeritaController::class);
-    Route::resource('fasilitas', AdminFasilitasController::class);
-    Route::resource('prestasi', AdminPrestasiController::class);
-    Route::resource('galeri', AdminGaleriController::class);
+    Route::resource('berita', AdminBeritaController::class)->except(['create', 'show', 'edit'])->parameters(['berita' => 'berita']);
+    Route::resource('fasilitas', AdminFasilitasController::class)->except(['create', 'show', 'edit'])->parameters(['fasilitas' => 'fasilitas']);
+    Route::resource('prestasi', AdminPrestasiController::class)->except(['create', 'show', 'edit'])->parameters(['prestasi' => 'prestasi']);
+    Route::resource('galeri', AdminGaleriController::class)->except(['create', 'show', 'edit'])->parameters(['galeri' => 'galeri']);
     Route::resource('rekap-absensi', AdminRekapAbsensiController::class)->only(['index', 'show']);
     Route::resource('rekap-nilai', AdminRekapNilaiController::class)->only(['index', 'show']);
     Route::resource('akun', AdminAkunController::class);

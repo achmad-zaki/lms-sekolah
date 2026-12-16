@@ -429,3 +429,87 @@ export interface AnnouncementRow {
     is_disematkan: boolean;
     tanggal_publikasi: string | null;
 }
+
+export interface SchoolProfileData {
+    id: number | null;
+    nama_sekolah: string;
+    npsn: string;
+    akreditasi: string;
+    visi: string;
+    misi: string;
+    sejarah: string;
+    sambutan_kepala_sekolah: string;
+    nama_kepala_sekolah: string;
+    path_foto_kepala_sekolah: string;
+    path_logo: string;
+    alamat: string;
+    telepon: string;
+    email: string;
+    jam_operasional: string;
+    updated_at: string | null;
+}
+
+export interface NewsRow {
+    id: number;
+    penulis_nama: string;
+    judul: string;
+    slug: string;
+    ringkasan: string | null;
+    konten: string;
+    path_gambar_utama: string | null;
+    kategori: string | null;
+    is_dipublikasikan: boolean;
+    status_label: string;
+    tanggal_publikasi: string | null;
+}
+
+export interface FacilityRow {
+    id: number;
+    nama: string;
+    kategori: string | null;
+    deskripsi: string | null;
+    path_gambar: string | null;
+    kapasitas: number | null;
+    urutan: number;
+    is_aktif: boolean;
+    status_label: string;
+}
+
+export type AchievementLevelValue =
+    | 'sekolah'
+    | 'kota'
+    | 'provinsi'
+    | 'nasional'
+    | 'internasional';
+
+export interface AchievementLevelOption {
+    value: AchievementLevelValue;
+    label: string;
+}
+
+export interface AchievementRow {
+    id: number;
+    judul: string;
+    kategori: string | null;
+    tingkat: AchievementLevelValue;
+    tingkat_label: string;
+    peringkat: string;
+    nama_peraih: string;
+    tahun: number;
+    deskripsi: string | null;
+    path_gambar: string | null;
+    is_dipublikasikan: boolean;
+    status_label: string;
+}
+
+export interface GalleryRow {
+    id: number;
+    judul: string;
+    kategori: string | null;
+    deskripsi: string | null;
+    path_file: string;
+    tanggal_kegiatan: string | null;
+    is_dipublikasikan: boolean;
+    status_label: string;
+    urutan: number;
+}
