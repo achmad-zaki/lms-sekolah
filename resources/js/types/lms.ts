@@ -513,3 +513,28 @@ export interface GalleryRow {
     status_label: string;
     urutan: number;
 }
+
+export interface AttendanceRecapRow {
+    siswa_id: number;
+    nis: string;
+    nama_lengkap: string;
+    kelas_nama: string;
+    hadir_count: number;
+    izin_count: number;
+    sakit_count: number;
+    alpa_count: number;
+    total_count: number;
+    persentase_hadir: number;
+}
+
+export interface GradeRecapRow {
+    siswa_id: number;
+    nis: string;
+    nama_lengkap: string;
+    kelas_nama: string;
+    tugas_count: number;
+    rata_tugas: number | null;
+    kuis_count: number;
+    rata_kuis: number | null;
+    rata_keseluruhan: number | null;
+}

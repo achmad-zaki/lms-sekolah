@@ -110,8 +110,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::resource('fasilitas', AdminFasilitasController::class)->except(['create', 'show', 'edit'])->parameters(['fasilitas' => 'fasilitas']);
     Route::resource('prestasi', AdminPrestasiController::class)->except(['create', 'show', 'edit'])->parameters(['prestasi' => 'prestasi']);
     Route::resource('galeri', AdminGaleriController::class)->except(['create', 'show', 'edit'])->parameters(['galeri' => 'galeri']);
-    Route::resource('rekap-absensi', AdminRekapAbsensiController::class)->only(['index', 'show']);
-    Route::resource('rekap-nilai', AdminRekapNilaiController::class)->only(['index', 'show']);
+    Route::get('rekap-absensi/export', [AdminRekapAbsensiController::class, 'export'])->name('rekap-absensi.export');
+    Route::get('rekap-absensi/pdf', [AdminRekapAbsensiController::class, 'exportPdf'])->name('rekap-absensi.pdf');
+    Route::resource('rekap-absensi', AdminRekapAbsensiController::class)->only(['index']);
+    Route::get('rekap-nilai/export', [AdminRekapNilaiController::class, 'export'])->name('rekap-nilai.export');
+    Route::get('rekap-nilai/pdf', [AdminRekapNilaiController::class, 'exportPdf'])->name('rekap-nilai.pdf');
+    Route::resource('rekap-nilai', AdminRekapNilaiController::class)->only(['index']);
     Route::resource('akun', AdminAkunController::class);
 
     Route::get('/pengaturan', [AdminPengaturanController::class, 'index'])->name('pengaturan.index');
