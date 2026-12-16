@@ -13,6 +13,7 @@ import {
     SelectContent,
     SelectGroup,
     SelectItem,
+    SelectLabel,
     SelectSeparator,
     SelectTrigger,
 } from '@/components/ui/select';
@@ -25,7 +26,8 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-import { dashboard, logout } from '@/routes';
+import { logout } from '@/routes';
+import { dashboard } from '@/routes/admin';
 import { index as absensiIndex } from '@/routes/admin/absensi';
 import { index as beritaIndex } from '@/routes/admin/berita';
 import { index as fasilitasIndex } from '@/routes/admin/fasilitas';
@@ -174,6 +176,7 @@ export function LmsLayout({
 }: LmsLayoutProps) {
     const { auth, flash } = usePage().props;
     const userName = auth.user?.nama.trim();
+    const userEmail = auth.user?.email?.trim();
     const userRoleLabel =
         auth.user?.role === 'admin'
             ? 'Admin'
@@ -200,7 +203,7 @@ export function LmsLayout({
                 {
                     id: 'dashboard',
                     label: 'Dashboard',
-                    href: dashboard.url(semesterQuery),
+                    href: dashboard.url(),
                 },
             ],
         },
@@ -213,7 +216,7 @@ export function LmsLayout({
                 {
                     id: 'data-siswa',
                     label: 'Data Siswa',
-                    href: siswaIndex.url(semesterQuery),
+                    href: siswaIndex.url(),
                 },
                 {
                     id: 'data-guru',
@@ -378,7 +381,7 @@ export function LmsLayout({
         buildDefaultBreadcrumbs(
             navGroups,
             resolvedActiveNav,
-            dashboard.url(semesterQuery),
+            dashboard.url(),
             title,
         );
 
@@ -620,7 +623,7 @@ export function LmsLayout({
                 <aside
                     aria-label="Sidebar navigasi"
                     className={cn(
-                        'hidden h-full shrink-0 flex-col justify-between gap-4 bg-shell py-6 transition-[width] duration-150 lg:flex',
+                        'hidden h-full shrink-0 flex-col bg-shell py-6 transition-[width] duration-150 lg:flex',
                         sidebarCollapsed ? 'w-[84px] px-3' : 'w-64 px-5',
                     )}
                 >
@@ -634,7 +637,7 @@ export function LmsLayout({
                             )}
                         >
                             <Link
-                                href={dashboard.url(semesterQuery)}
+                                href={dashboard.url()}
                                 className={cn(
                                     'flex items-center gap-2.5 rounded-lg py-1 text-ink',
                                     sidebarCollapsed && 'justify-center',
@@ -678,18 +681,6 @@ export function LmsLayout({
                             {renderNavList(sidebarCollapsed)}
                         </div>
                     </div>
-
-                    {!sidebarCollapsed && (
-                        <div className="rounded-xl border border-border-subtle bg-card px-3.5 py-3 text-xs text-ink-muted">
-                            <p className="font-semibold text-ink">
-                                Semester Aktif
-                            </p>
-                            <p className="mt-0.5">
-                                {semester === 'genap' ? 'Genap' : 'Ganjil'}{' '}
-                                2025/2026
-                            </p>
-                        </div>
-                    )}
                 </aside>
 
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:pr-5">
@@ -780,7 +771,7 @@ export function LmsLayout({
                         >
                             <SelectTrigger
                                 aria-label="Menu akun"
-                                className="h-auto min-h-11 w-auto gap-2 border-0 bg-transparent px-2 shadow-none hover:bg-canvas focus-visible:ring-brand data-[state=open]:bg-canvas"
+                                className="h-auto min-h-11 w-auto gap-2 border border-border bg-transparent px-2 shadow-none hover:bg-canvas focus-visible:ring-brand data-[state=open]:bg-canvas"
                             >
                                 <span
                                     aria-hidden="true"
@@ -793,20 +784,34 @@ export function LmsLayout({
                                     )}
                                 </span>
                                 {userName && (
-                                    <span className="hidden flex-col items-start text-left sm:flex">
-                                        <span className="max-w-36 truncate text-sm leading-tight font-medium text-ink">
-                                            {userName}
-                                        </span>
-                                        {userRoleLabel && (
-                                            <span className="text-[11px] leading-tight text-ink-muted">
-                                                {userRoleLabel}
-                                            </span>
-                                        )}
+                                    <span className="hidden max-w-36 truncate text-sm leading-tight font-medium text-ink sm:block">
+                                        {userName}
                                     </span>
                                 )}
                             </SelectTrigger>
-                            <SelectContent align="end" className="min-w-44">
+                            <SelectContent
+                                align="end"
+                                className="w-64 max-w-[calc(100vw-2rem)] motion-reduce:animate-none"
+                            >
                                 <SelectGroup>
+                                    {auth.user && (
+                                        <>
+                                            <SelectLabel className="flex flex-col gap-1">
+                                                <span className="text-sm font-semibold wrap-anywhere text-popover-foreground">
+                                                    {userName}
+                                                </span>
+                                                {userEmail && (
+                                                    <span className="wrap-anywhere">
+                                                        {userEmail}
+                                                    </span>
+                                                )}
+                                                {userRoleLabel && (
+                                                    <span>{userRoleLabel}</span>
+                                                )}
+                                            </SelectLabel>
+                                            <SelectSeparator />
+                                        </>
+                                    )}
                                     <SelectItem value="pengaturan">
                                         <RiSettings3Line aria-hidden="true" />
                                         Pengaturan

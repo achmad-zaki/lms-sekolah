@@ -24,7 +24,10 @@ test('admin can access admin routes and dashboard but is forbidden from guru and
 
     $this->actingAs($admin);
 
-    $this->get(route('dashboard'))->assertOk();
+    $this->get(route('dashboard', ['enrollment_range' => '12m']))
+        ->assertRedirect('/admin/dashboard?enrollment_range=12m');
+    $this->get('/admin?semester=ganjil')
+        ->assertRedirect('/admin/dashboard?semester=ganjil');
     $this->get(route('admin.siswa.index'))->assertOk();
     $this->get(route('admin.guru.index'))->assertOk();
     $this->get(route('admin.mata-pelajaran.index'))->assertOk();
@@ -42,6 +45,7 @@ test('guru is redirected from dashboard to guru dashboard and is forbidden from 
     $this->get(route('dashboard'))->assertRedirect(route('guru.dashboard'));
     $this->get(route('guru.dashboard'))->assertOk();
 
+    $this->get(route('admin.dashboard'))->assertForbidden();
     $this->get(route('admin.siswa.index'))->assertForbidden();
     $this->post(route('admin.siswa.store'), [])->assertForbidden();
     $this->get(route('admin.guru.index'))->assertForbidden();

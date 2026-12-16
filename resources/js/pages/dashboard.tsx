@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { AttendanceLineChart } from '@/components/lms/attendance-line-chart';
 import { EnrollmentBarChart } from '@/components/lms/enrollment-bar-chart';
@@ -24,7 +24,7 @@ import {
 import { LmsLayout } from '@/layouts/lms-layout';
 import { formatDelta, formatNumber, formatRupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { dashboard } from '@/routes';
+import { dashboard } from '@/routes/admin';
 import { index as studentsIndex } from '@/routes/admin/siswa';
 import type {
     AttendanceChartData,
@@ -90,6 +90,12 @@ export default function Dashboard({
     latestPayments,
     quickEntryOptions,
 }: DashboardPageProps) {
+    const { url } = usePage();
+    const semesterInUrl = new URLSearchParams(url.split('?')[1]).get(
+        'semester',
+    );
+    const requestedSemester =
+        semesterInUrl === filters.semester ? filters.semester : undefined;
     const [isFiltering, setIsFiltering] = useState(false);
     const [quickModalOpen, setQuickModalOpen] = useState(false);
     const [quickModalTab, setQuickModalTab] = useState<'student' | 'payment'>(
@@ -105,14 +111,15 @@ export default function Dashboard({
         partial: Partial<DashboardFilters>,
         onlyProps?: string[],
     ) => {
-        const nextFilters: DashboardFilters = {
+        const query = {
             ...filters,
             ...partial,
+            semester: partial.semester ?? requestedSemester,
         };
 
         setIsFiltering(true);
         router.get(
-            dashboard.url({ query: { ...nextFilters } }),
+            dashboard.url({ query }),
             {},
             {
                 preserveState: true,
@@ -333,9 +340,7 @@ export default function Dashboard({
                                 Pendaftaran Siswa Terbaru
                             </h2>
                             <Link
-                                href={studentsIndex.url({
-                                    query: { semester: filters.semester },
-                                })}
+                                href={studentsIndex.url()}
                                 className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-brand hover:underline"
                             >
                                 Lihat semua siswa
@@ -545,7 +550,7 @@ export default function Dashboard({
 
                                 <Link
                                     href={dashboard.url({
-                                        query: { semester: filters.semester },
+                                        query: { semester: requestedSemester },
                                     })}
                                     className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-brand hover:underline"
                                 >

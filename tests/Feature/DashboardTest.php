@@ -47,7 +47,7 @@ test('dashboard shows database metrics and records for the active semester', fun
         ]);
     }
 
-    $this->actingAs($admin)->get(route('dashboard'))
+    $this->actingAs($admin)->get('/admin/dashboard')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('dashboard')

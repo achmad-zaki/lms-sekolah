@@ -51,6 +51,7 @@ use App\Http\Controllers\Siswa\PengerjaanKuisController as SiswaPengerjaanKuisCo
 use App\Http\Controllers\Siswa\PengumpulanTugasController as SiswaPengumpulanTugasController;
 use App\Http\Controllers\Siswa\PengumumanController as SiswaPengumumanController;
 use App\Http\Controllers\Siswa\TugasController as SiswaTugasController;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -60,18 +61,16 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 Route::get('/', [BerandaController::class, 'index'])->name('home');
-Route::get('/dashboard', function (Request $request): mixed {
+Route::get('/dashboard', function (Request $request): RedirectResponse {
     $user = $request->user();
 
     if ($user === null || ! $user->is_aktif) {
         abort(403, 'Akun Anda tidak aktif atau tidak memiliki akses.');
     }
 
-    if ($user->role === UserRole::Admin->value) {
-        return app(AdminDashboardController::class)->index($request);
-    }
+    $role = UserRole::from($user->role);
 
-    return redirect()->route(UserRole::from($user->role)->dashboardRouteName());
+    return to_route($role->dashboardRouteName(), $role === UserRole::Admin ? $request->query() : []);
 })->middleware(['auth'])->name('dashboard');
 Route::get('/profil-sekolah', [PublikProfilSekolahController::class, 'index'])->name('publik.profil-sekolah');
 Route::resource('berita', PublikBeritaController::class)->only(['index', 'show'])->names('publik.berita');
@@ -85,7 +84,8 @@ Route::resource('galeri', PublikGaleriController::class)->only(['index', 'show']
 |--------------------------------------------------------------------------
 */
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function (): void {
-    Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/', fn (Request $request): RedirectResponse => to_route('admin.dashboard', $request->query()));
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     Route::resource('siswa', AdminSiswaController::class)->except(['create', 'show', 'edit']);
     Route::resource('guru', AdminGuruController::class)->except(['create', 'show', 'edit']);

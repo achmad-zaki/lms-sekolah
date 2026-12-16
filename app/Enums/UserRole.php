@@ -20,7 +20,7 @@ enum UserRole: string
     public function dashboardRouteName(): string
     {
         return match ($this) {
-            self::Admin => 'dashboard',
+            self::Admin => 'admin.dashboard',
             self::Guru => 'guru.dashboard',
             self::Siswa => 'siswa.dashboard',
         };
