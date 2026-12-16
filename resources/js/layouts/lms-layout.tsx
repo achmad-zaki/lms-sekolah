@@ -27,7 +27,6 @@ import {
 import { cn } from '@/lib/utils';
 import { dashboard, logout } from '@/routes';
 import { index as absensiIndex } from '@/routes/admin/absensi';
-import { index as akunIndex } from '@/routes/admin/akun';
 import { index as beritaIndex } from '@/routes/admin/berita';
 import { index as fasilitasIndex } from '@/routes/admin/fasilitas';
 import { index as galeriIndex } from '@/routes/admin/galeri';
@@ -53,7 +52,6 @@ import type { Semester } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import type { RemixiconComponentType } from '@remixicon/react';
 import {
-    RiArrowDownSLine,
     RiArrowRightSLine,
     RiBarChartBoxLine,
     RiBookOpenLine,
@@ -360,45 +358,19 @@ export function LmsLayout({
                 },
             ],
         },
-        {
-            id: 'sistem',
-            title: 'Sistem',
-            Icon: RiSettings3Line,
-            collapsible: true,
-            items: [
-                {
-                    id: 'manajemen-akun',
-                    label: 'Manajemen Akun',
-                    href: akunIndex.url(),
-                },
-                {
-                    id: 'pengaturan',
-                    label: 'Pengaturan',
-                    href: pengaturanIndex.url(semesterQuery),
-                },
-            ],
-        },
     ];
 
-    const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(
-        () => {
-            const initial: Record<string, boolean> = {};
-
-            for (const group of navGroups) {
-                if (group.items.some((item) => item.id === resolvedActiveNav)) {
-                    initial[group.id] = true;
-                }
-            }
-
-            return initial;
-        },
+    const [openGroupId, setOpenGroupId] = useState<string | null>(
+        () =>
+            navGroups.find((group) =>
+                group.items.some((item) => item.id === resolvedActiveNav),
+            )?.id ?? null,
     );
 
     const toggleGroup = (groupId: string) => {
-        setOpenGroups((prev) => ({
-            ...prev,
-            [groupId]: !prev[groupId],
-        }));
+        setOpenGroupId((previousGroupId) =>
+            previousGroupId === groupId ? null : groupId,
+        );
     };
 
     const resolvedBreadcrumbs =
@@ -445,8 +417,8 @@ export function LmsLayout({
                     (item) => item.id === resolvedActiveNav,
                 );
                 const isGroupOpen =
-                    !group.collapsible || Boolean(openGroups[group.id]);
-                const listId = `sidebar-group-${group.id}`;
+                    !group.collapsible || openGroupId === group.id;
+                const listId = `${onNavigate ? 'mobile' : 'desktop'}-sidebar-group-${group.id}`;
 
                 if (collapsed) {
                     const firstItem = group.items[0];
@@ -485,10 +457,7 @@ export function LmsLayout({
                             title={group.title}
                             onClick={() => {
                                 setSidebarCollapsed(false);
-                                setOpenGroups((prev) => ({
-                                    ...prev,
-                                    [group.id]: true,
-                                }));
+                                setOpenGroupId(group.id);
                             }}
                             className={cn(
                                 'flex min-h-11 items-center justify-center rounded-full px-2 py-2 text-sm font-medium transition-colors duration-150',
@@ -536,7 +505,7 @@ export function LmsLayout({
                 }
 
                 return (
-                    <div key={group.id} className="flex flex-col gap-1">
+                    <div key={group.id} className="flex flex-col">
                         {group.collapsible ? (
                             <button
                                 type="button"
@@ -559,17 +528,13 @@ export function LmsLayout({
                                         {group.title}
                                     </span>
                                 </span>
-                                {isGroupOpen ? (
-                                    <RiArrowDownSLine
-                                        aria-hidden="true"
-                                        className="size-4 shrink-0 opacity-75"
-                                    />
-                                ) : (
-                                    <RiArrowRightSLine
-                                        aria-hidden="true"
-                                        className="size-4 shrink-0 opacity-75"
-                                    />
-                                )}
+                                <RiArrowRightSLine
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'size-4 shrink-0 opacity-75 transition-transform duration-200 motion-reduce:transition-none',
+                                        isGroupOpen && 'rotate-90',
+                                    )}
+                                />
                             </button>
                         ) : (
                             <div className="flex min-h-10 items-center gap-3 px-3.5 py-2 text-sm font-medium text-ink-muted">
@@ -581,51 +546,64 @@ export function LmsLayout({
                             </div>
                         )}
 
-                        {isGroupOpen && (
-                            <ul
-                                id={listId}
-                                className="border-border-hairline/80 ml-6 flex flex-col gap-1 border-l pl-3"
-                            >
-                                {group.items.map((item) => {
-                                    const isActive =
-                                        item.id === resolvedActiveNav;
+                        <div
+                            className={cn(
+                                'grid transition-[grid-template-rows] ease-out motion-reduce:transition-none',
+                                isGroupOpen
+                                    ? 'grid-rows-[1fr] duration-200'
+                                    : 'grid-rows-[0fr] duration-150',
+                            )}
+                        >
+                            <div className="min-h-0 overflow-hidden">
+                                <ul
+                                    id={listId}
+                                    inert={!isGroupOpen}
+                                    className="mt-1 ml-6 flex flex-col gap-1 pl-3"
+                                >
+                                    {group.items.map((item) => {
+                                        const isActive =
+                                            item.id === resolvedActiveNav;
 
-                                    return (
-                                        <li key={item.id}>
-                                            <Link
-                                                href={item.href}
-                                                prefetch
-                                                onClick={onNavigate}
-                                                aria-current={
-                                                    isActive
-                                                        ? 'page'
-                                                        : undefined
-                                                }
-                                                className={cn(
-                                                    'flex min-h-9 items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm font-medium transition-colors duration-150',
-                                                    isActive
-                                                        ? 'bg-brand text-white shadow-xs'
-                                                        : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
-                                                )}
+                                        return (
+                                            <li
+                                                key={item.id}
+                                                className="relative before:absolute before:-top-1 before:bottom-0 before:-left-3 before:border-l before:border-brand-bar-border after:absolute after:top-1/2 after:-left-3 after:w-3 after:border-t after:border-brand-bar-border first:before:top-0 last:before:bottom-1/2"
                                             >
-                                                <div
-                                                    aria-hidden="true"
-                                                    className={cn(
-                                                        'size-1.5 shrink-0 rounded-full',
+                                                <Link
+                                                    href={item.href}
+                                                    prefetch
+                                                    onClick={onNavigate}
+                                                    aria-current={
                                                         isActive
-                                                            ? 'bg-white'
-                                                            : 'bg-current opacity-60',
+                                                            ? 'page'
+                                                            : undefined
+                                                    }
+                                                    className={cn(
+                                                        'flex min-h-9 items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm font-medium transition-colors duration-150 focus-visible:-outline-offset-2 focus-visible:outline-current',
+                                                        isActive
+                                                            ? 'bg-brand text-white shadow-xs'
+                                                            : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
                                                     )}
-                                                />
-                                                <span className="flex-1 truncate">
-                                                    {item.label}
-                                                </span>
-                                            </Link>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        )}
+                                                >
+                                                    <div
+                                                        aria-hidden="true"
+                                                        className={cn(
+                                                            'size-1.5 shrink-0 rounded-full',
+                                                            isActive
+                                                                ? 'bg-white'
+                                                                : 'bg-current opacity-60',
+                                                        )}
+                                                    />
+                                                    <span className="flex-1 truncate">
+                                                        {item.label}
+                                                    </span>
+                                                </Link>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        </div>
                     </div>
                 );
             })}

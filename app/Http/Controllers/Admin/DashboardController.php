@@ -2,11 +2,21 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\PaymentStatus;
-use App\Enums\StudentStatus;
+use App\Enums\GradeLevel;
+use App\Enums\JenisSemester;
+use App\Enums\SiswaStatus;
+use App\Enums\StatusAbsensi;
 use App\Http\Controllers\Controller;
-use App\Support\HardcodedLmsData;
+use App\Models\Absensi;
+use App\Models\Kelas;
+use App\Models\KelasSiswa;
+use App\Models\Pengajaran;
+use App\Models\PengumpulanTugas;
+use App\Models\Semester;
+use App\Models\Siswa;
+use App\Models\TahunAjaran;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -15,17 +25,30 @@ class DashboardController extends Controller
 {
     public function index(Request $request): Response
     {
-        $semester = $request->string('semester')->toString();
-        if (! in_array($semester, ['genap', 'ganjil'], true)) {
-            $semester = 'genap';
-        }
+        $activeSemester = Semester::query()
+            ->where('is_aktif', true)
+            ->orderByDesc('tanggal_mulai')
+            ->orderByDesc('id')
+            ->first();
+        $academicYearId = $activeSemester->tahun_ajaran_id ?? TahunAjaran::query()
+            ->orderByDesc('is_aktif')
+            ->orderByDesc('tanggal_mulai')
+            ->orderByDesc('id')
+            ->value('id');
+        $semester = JenisSemester::tryFrom($request->string('semester')->toString())
+            ?? JenisSemester::tryFrom($activeSemester->jenis ?? '')
+            ?? JenisSemester::Genap;
+        $selectedSemester = Semester::query()
+            ->where('tahun_ajaran_id', $academicYearId)
+            ->where('jenis', $semester->value)
+            ->first();
 
         $enrollmentRange = $request->string('enrollment_range')->toString();
         if (! in_array($enrollmentRange, ['6m', '12m'], true)) {
             $enrollmentRange = '6m';
         }
 
-        $attendanceDays = (int) $request->input('attendance_days', 15);
+        $attendanceDays = $request->integer('attendance_days', 15);
         if (! in_array($attendanceDays, [7, 15, 30], true)) {
             $attendanceDays = 15;
         }
@@ -36,173 +59,49 @@ class DashboardController extends Controller
         }
 
         $today = CarbonImmutable::today();
-        $classes = array_values(array_filter(
-            HardcodedLmsData::classes(),
-            fn (array $class): bool => $class['semester'] === $semester,
-        ));
-        $semesterClassIds = array_column($classes, 'id');
+        $semesterId = $selectedSemester?->id;
+        $classes = Kelas::query()->where('semester_id', $semesterId);
+        $activeClasses = (clone $classes)->where('is_aktif', true);
+        $tomorrow = $today->addDay();
+        $registeredEnrollments = KelasSiswa::query()
+            ->whereIn('kelas_id', (clone $classes)->select('id'))
+            ->where('tanggal_masuk', '<', $tomorrow->toDateString());
 
-        $semesterStudents = array_values(array_filter(
-            HardcodedLmsData::students($today),
-            fn (array $student): bool => in_array($student['school_class_id'], $semesterClassIds, true),
-        ));
+        $activeStudentsCount = KelasSiswa::query()
+            ->whereIn('kelas_id', (clone $activeClasses)->select('id'))
+            ->where('tanggal_masuk', '<', $tomorrow->toDateString())
+            ->where('status', 'aktif')
+            ->whereHas('siswa', fn (Builder $query): Builder => $query->where('status', SiswaStatus::Aktif->value))
+            ->distinct()->count('siswa_id');
 
-        $activeStudentsCount = count(array_filter(
-            $semesterStudents,
-            fn (array $student): bool => $student['status'] === StudentStatus::Active,
-        ));
+        $subjectCount = Pengajaran::query()
+            ->whereIn('kelas_id', (clone $activeClasses)->select('id'))
+            ->where('is_aktif', true)
+            ->whereHas('mataPelajaran', fn (Builder $query): Builder => $query->where('is_aktif', true))
+            ->distinct()->count('mata_pelajaran_id');
 
-        $pendingStudentsCount = count(array_filter(
-            $semesterStudents,
-            fn (array $student): bool => $student['status'] === StudentStatus::Pending,
-        ));
-
-        $recentCutoff = $today->subDays(29);
+        $recentStart = $today->subDays(29);
         $previousStart = $today->subDays(59);
-        $previousEnd = $today->subDays(30);
+        $recentEnrollments = (clone $registeredEnrollments)->where('tanggal_masuk', '>=', $recentStart->toDateString())->count();
+        $previousEnrollments = (clone $registeredEnrollments)
+            ->where('tanggal_masuk', '>=', $previousStart->toDateString())
+            ->where('tanggal_masuk', '<', $recentStart->toDateString())
+            ->count();
 
-        $recentEnrolled = count(array_filter(
-            $semesterStudents,
-            fn (array $student): bool => $student['enrolled_at']->greaterThanOrEqualTo($recentCutoff),
-        ));
-
-        $previousEnrolled = count(array_filter(
-            $semesterStudents,
-            fn (array $student): bool => $student['enrolled_at']->betweenIncluded($previousStart, $previousEnd),
-        ));
-
-        $activeClasses = array_values(array_filter(
-            $classes,
-            fn (array $class): bool => $class['is_active'],
-        ));
-
-        $activeClassesCount = count($activeClasses);
-        $totalSubjectsCount = array_sum(array_column($activeClasses, 'subject_count'));
-
-        $submissionCounts = HardcodedLmsData::submissionCounts($semester, $today);
-
-        $semesterPayments = array_values(array_filter(
-            HardcodedLmsData::payments($today),
-            fn (array $payment): bool => $payment['semester'] === $semester,
-        ));
-
-        $thisMonthStart = $today->startOfMonth();
-        $lastMonthStart = $today->subMonth()->startOfMonth();
-        $lastMonthEnd = $today->subMonth()->endOfMonth();
-
-        $paidThisMonth = array_values(array_filter(
-            $semesterPayments,
-            fn (array $payment): bool => $payment['status'] === PaymentStatus::Paid
-                && $payment['paid_at'] !== null
-                && $payment['paid_at']->greaterThanOrEqualTo($thisMonthStart),
-        ));
-
-        $paidThisMonthTotal = array_sum(array_column($paidThisMonth, 'amount'));
-        $paidThisMonthCount = count($paidThisMonth);
-
-        $paidLastMonthTotal = array_sum(array_column(array_filter(
-            $semesterPayments,
-            fn (array $payment): bool => $payment['status'] === PaymentStatus::Paid
-                && $payment['paid_at'] !== null
-                && $payment['paid_at']->betweenIncluded($lastMonthStart, $lastMonthEnd),
-        ), 'amount'));
-
-        $enrollmentChart = $this->buildEnrollmentChart(
-            $semesterStudents,
-            $enrollmentRange === '12m' ? 12 : 6,
-            $today,
-        );
-
-        $attendanceChart = HardcodedLmsData::attendanceChart($semester, $attendanceDays, $today);
-
-        $sortedStudents = $semesterStudents;
-        usort($sortedStudents, function (array $a, array $b): int {
-            $dateCompare = $b['enrolled_at']->timestamp <=> $a['enrolled_at']->timestamp;
-
-            return $dateCompare !== 0 ? $dateCompare : ($b['id'] <=> $a['id']);
-        });
-
-        $latestRegistrations = array_map(
-            fn (array $student): array => [
-                'id' => $student['id'],
-                'student_number' => $student['student_number'],
-                'name' => $student['name'],
-                'email' => $student['email'],
-                'class_name' => $student['class_name'],
-                'homeroom_teacher' => $student['homeroom_teacher'],
-                'status' => $student['status']->value,
-                'status_label' => $student['status']->label(),
-                'enrolled_at' => $student['enrolled_at']->toDateString(),
-                'enrolled_label' => $student['enrolled_at']->format('d/m/Y'),
-            ],
-            array_slice($sortedStudents, 0, 6),
-        );
-
-        $filteredPayments = array_values(array_filter(
-            $semesterPayments,
-            function (array $payment) use ($paymentPeriod, $thisMonthStart, $lastMonthStart, $lastMonthEnd): bool {
-                if ($paymentPeriod === 'this_month') {
-                    return $payment['due_date']->greaterThanOrEqualTo($thisMonthStart);
-                }
-
-                if ($paymentPeriod === 'last_month') {
-                    return $payment['due_date']->betweenIncluded($lastMonthStart, $lastMonthEnd);
-                }
-
-                return true;
-            },
-        ));
-
-        usort($filteredPayments, function (array $a, array $b): int {
-            $dateCompare = $b['due_date']->timestamp <=> $a['due_date']->timestamp;
-
-            return $dateCompare !== 0 ? $dateCompare : ($b['id'] <=> $a['id']);
-        });
-
-        $latestPayments = array_map(
-            fn (array $payment): array => [
-                'id' => $payment['id'],
-                'student_name' => $payment['student_name'],
-                'class_name' => $payment['class_name'],
-                'package_name' => $payment['package_name'],
-                'amount' => $payment['amount'],
-                'status' => $payment['status']->value,
-                'status_label' => $payment['status']->label(),
-                'date_label' => ($payment['paid_at'] ?? $payment['due_date'])->format('d/m/Y'),
-            ],
-            array_slice($filteredPayments, 0, 6),
-        );
-
-        usort($activeClasses, function (array $a, array $b): int {
-            $gradeCompare = $a['grade_level']->value <=> $b['grade_level']->value;
-
-            return $gradeCompare !== 0 ? $gradeCompare : ($a['name'] <=> $b['name']);
-        });
-
-        $classOptions = array_map(
-            fn (array $schoolClass): array => [
-                'id' => $schoolClass['id'],
-                'name' => $schoolClass['name'],
-                'grade_level' => $schoolClass['grade_level']->value,
-            ],
-            $activeClasses,
-        );
-
-        $studentsByName = $semesterStudents;
-        usort($studentsByName, fn (array $a, array $b): int => $a['name'] <=> $b['name']);
-
-        $studentOptions = array_map(
-            fn (array $student): array => [
-                'id' => $student['id'],
-                'student_number' => $student['student_number'],
-                'name' => $student['name'],
-            ],
-            array_slice($studentsByName, 0, 60),
-        );
+        $submissions = PengumpulanTugas::query()
+            ->whereHas('tugas.pengajaran.kelas', fn (Builder $query): Builder => $query->where('semester_id', $semesterId));
+        $recentSubmissions = (clone $submissions)
+            ->where('waktu_pengumpulan', '>=', $recentStart)
+            ->where('waktu_pengumpulan', '<', $tomorrow)
+            ->count();
+        $previousSubmissions = $submissions
+            ->where('waktu_pengumpulan', '>=', $previousStart)
+            ->where('waktu_pengumpulan', '<', $recentStart)
+            ->count();
 
         return Inertia::render('dashboard', [
             'filters' => [
-                'semester' => $semester,
+                'semester' => $semester->value,
                 'enrollment_range' => $enrollmentRange,
                 'attendance_days' => $attendanceDays,
                 'payment_period' => $paymentPeriod,
@@ -210,81 +109,178 @@ class DashboardController extends Controller
             'kpis' => [
                 'active_students' => [
                     'value' => $activeStudentsCount,
-                    'pending_count' => $pendingStudentsCount,
-                    'delta_percent' => $this->percentageDelta($recentEnrolled, $previousEnrolled),
+                    'pending_count' => 0,
+                    'delta_percent' => $this->percentageDelta($recentEnrollments, $previousEnrollments),
                     'comparison_label' => '30 hari terakhir',
                 ],
                 'active_classes' => [
-                    'value' => $activeClassesCount,
-                    'subject_total' => $totalSubjectsCount,
-                    'comparison_label' => "Semester {$semester}",
+                    'value' => $activeClasses->count(),
+                    'subject_total' => $subjectCount,
+                    'comparison_label' => "Semester {$semester->label()}",
                 ],
                 'submissions' => [
-                    'value' => $submissionCounts['recent'],
-                    'delta_percent' => $this->percentageDelta($submissionCounts['recent'], $submissionCounts['previous']),
+                    'value' => $recentSubmissions,
+                    'delta_percent' => $this->percentageDelta($recentSubmissions, $previousSubmissions),
                     'comparison_label' => '30 hari terakhir',
                 ],
                 'paid_tuition' => [
-                    'value' => $paidThisMonthTotal,
-                    'paid_count' => $paidThisMonthCount,
-                    'delta_percent' => $this->percentageDelta($paidThisMonthTotal, $paidLastMonthTotal),
+                    'value' => 0,
+                    'paid_count' => 0,
+                    'delta_percent' => null,
                     'comparison_label' => 'Bulan berjalan',
                 ],
             ],
-            'enrollmentChart' => $enrollmentChart,
-            'attendanceChart' => $attendanceChart,
-            'latestRegistrations' => $latestRegistrations,
-            'latestPayments' => $latestPayments,
-            'quickEntryOptions' => [
-                'classes' => $classOptions,
-                'students' => $studentOptions,
+            'enrollmentChart' => fn (): array => $this->buildEnrollmentChart($registeredEnrollments, $enrollmentRange === '12m' ? 12 : 6, $today),
+            'attendanceChart' => fn (): array => $this->buildAttendanceChart($semesterId, $attendanceDays, $today),
+            'latestRegistrations' => fn (): array => $this->latestRegistrations($registeredEnrollments),
+            'latestPayments' => [],
+            'quickEntryOptions' => fn (): array => [
+                'classes' => (clone $activeClasses)
+                    ->aktifDiSemesterAktif()
+                    ->orderBy('tingkat')
+                    ->orderBy('nama_kelas')
+                    ->get(['id', 'nama_kelas', 'tingkat'])
+                    ->map(fn (Kelas $class): array => [
+                        'id' => $class->id,
+                        'name' => $class->nama_kelas,
+                        'grade_level' => $class->tingkat,
+                    ])->all(),
+                'students' => Siswa::query()
+                    ->whereIn('id', (clone $registeredEnrollments)->select('siswa_id'))
+                    ->orderBy('nama_lengkap')
+                    ->orderBy('id')
+                    ->limit(60)
+                    ->get(['id', 'nis', 'nama_lengkap'])
+                    ->map(fn (Siswa $student): array => [
+                        'id' => $student->id,
+                        'student_number' => $student->nis,
+                        'name' => $student->nama_lengkap,
+                    ])->all(),
             ],
         ]);
     }
 
     /**
-     * @param  list<array{enrolled_at: CarbonImmutable}>  $students
+     * @param  Builder<KelasSiswa>  $enrollments
+     * @return list<array{id: int, student_number: string, name: string, gender: string, email: string|null, class_name: string, homeroom_teacher: string, status: string, status_label: string, enrolled_at: string, enrolled_label: string}>
+     */
+    private function latestRegistrations(Builder $enrollments): array
+    {
+        $registrations = (clone $enrollments)
+            ->with(['siswa.user', 'kelas.waliKelas'])
+            ->latest('tanggal_masuk')
+            ->latest('id')
+            ->limit(6)
+            ->get()
+            ->map(function (KelasSiswa $enrollment): array {
+                $student = $enrollment->siswa;
+                $status = SiswaStatus::from($student->status);
+                $enrolledAt = CarbonImmutable::parse($enrollment->tanggal_masuk);
+
+                return [
+                    'id' => $student->id,
+                    'student_number' => $student->nis,
+                    'name' => $student->nama_lengkap,
+                    'gender' => $student->jenis_kelamin,
+                    'email' => $student->user?->email,
+                    'class_name' => $enrollment->kelas->nama_kelas,
+                    'homeroom_teacher' => $enrollment->kelas->waliKelas->nama_lengkap ?? '-',
+                    'status' => $status->value,
+                    'status_label' => $status->label(),
+                    'enrolled_at' => $enrolledAt->toDateString(),
+                    'enrolled_label' => $enrolledAt->format('d/m/Y'),
+                ];
+            })->all();
+
+        return array_values($registrations);
+    }
+
+    /**
+     * @param  Builder<KelasSiswa>  $enrollments
      * @return list<array{key: string, label: string, full_label: string, count: int, delta_percent: float|null}>
      */
-    private function buildEnrollmentChart(array $students, int $months, CarbonImmutable $today): array
+    private function buildEnrollmentChart(Builder $enrollments, int $months, CarbonImmutable $today): array
     {
-        $startDate = $today->subMonths($months)->startOfMonth();
+        $currentMonth = $today->startOfMonth();
+        $dailyCounts = (clone $enrollments)
+            ->where('tanggal_masuk', '>=', $currentMonth->subMonths($months)->toDateString())
+            ->toBase()
+            ->selectRaw('tanggal_masuk, COUNT(*) AS total')
+            ->groupBy('tanggal_masuk')
+            ->pluck('total', 'tanggal_masuk');
 
         $countsByMonth = [];
-        foreach ($students as $student) {
-            if ($student['enrolled_at']->lessThan($startDate)) {
-                continue;
-            }
-
-            $monthKey = $student['enrolled_at']->format('Y-m');
-            $countsByMonth[$monthKey] = ($countsByMonth[$monthKey] ?? 0) + 1;
+        foreach ($dailyCounts as $date => $count) {
+            $key = substr($date, 0, 7);
+            $countsByMonth[$key] = ($countsByMonth[$key] ?? 0) + (int) $count;
         }
 
         $points = [];
-        for ($i = $months - 1; $i >= 0; $i--) {
-            $month = $today->subMonths($i)->startOfMonth();
+        for ($offset = $months - 1; $offset >= 0; $offset--) {
+            $month = $currentMonth->subMonths($offset);
+            $month->locale('id');
             $key = $month->format('Y-m');
-            $prevKey = $month->subMonth()->format('Y-m');
-
             $count = $countsByMonth[$key] ?? 0;
-            $previousCount = $countsByMonth[$prevKey] ?? 0;
-            $monthName = HardcodedLmsData::MONTH_LABELS[$month->month] ?? $month->format('M');
-
             $points[] = [
                 'key' => $key,
-                'label' => $monthName,
-                'full_label' => "{$monthName} {$month->year}",
+                'label' => $month->translatedFormat('M'),
+                'full_label' => $month->translatedFormat('M Y'),
                 'count' => $count,
-                'delta_percent' => $this->percentageDelta($count, $previousCount),
+                'delta_percent' => $this->percentageDelta($count, $countsByMonth[$month->subMonth()->format('Y-m')] ?? 0),
             ];
         }
 
         return $points;
     }
 
-    private function percentageDelta(int|float $current, int|float $previous): ?float
+    /**
+     * @return array{days: list<array{date: string, label: string, full_label: string}>, series: list<array{key: string, label: string, values: list<float|null>}>}
+     */
+    private function buildAttendanceChart(?int $semesterId, int $daysCount, CarbonImmutable $today): array
     {
-        if ($previous <= 0) {
+        $start = $today->subDays($daysCount - 1);
+        $attendance = Absensi::query()
+            ->join('sesi_absensi', 'sesi_absensi.id', '=', 'absensi.sesi_absensi_id')
+            ->join('pengajaran', 'pengajaran.id', '=', 'sesi_absensi.pengajaran_id')
+            ->join('kelas', 'kelas.id', '=', 'pengajaran.kelas_id')
+            ->where('kelas.semester_id', $semesterId)
+            ->where('sesi_absensi.tanggal', '>=', $start->toDateString())
+            ->where('sesi_absensi.tanggal', '<', $today->addDay()->toDateString())
+            ->toBase()
+            ->selectRaw('kelas.tingkat, DATE(sesi_absensi.tanggal) AS tanggal, COUNT(*) AS total, COUNT(CASE WHEN absensi.status = ? THEN 1 END) AS hadir', [StatusAbsensi::Hadir->value])
+            ->groupBy('kelas.tingkat')
+            ->groupByRaw('DATE(sesi_absensi.tanggal)')
+            ->get();
+
+        $rates = [];
+        foreach ($attendance as $record) {
+            $rates[$record->tingkat][$record->tanggal] = round($record->hadir / $record->total * 100, 2);
+        }
+
+        $days = [];
+        for ($offset = 0; $offset < $daysCount; $offset++) {
+            $day = $start->addDays($offset);
+            $day->locale('id');
+            $days[] = [
+                'date' => $day->toDateString(),
+                'label' => $day->format('j'),
+                'full_label' => $day->translatedFormat('j M Y'),
+            ];
+        }
+
+        return [
+            'days' => $days,
+            'series' => array_map(fn (GradeLevel $grade): array => [
+                'key' => $grade->value,
+                'label' => $grade->label(),
+                'values' => array_map(fn (array $day): ?float => $rates[$grade->value][$day['date']] ?? null, $days),
+            ], GradeLevel::cases()),
+        ];
+    }
+
+    private function percentageDelta(int $current, int $previous): ?float
+    {
+        if ($previous === 0) {
             return null;
         }
 

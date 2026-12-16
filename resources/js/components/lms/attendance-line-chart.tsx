@@ -1,4 +1,22 @@
 import { useState } from 'react';
+import {
+    CartesianGrid,
+    Line,
+    LineChart,
+    ReferenceLine,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis,
+} from 'recharts';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import type {
     AttendanceChartData,
@@ -13,14 +31,15 @@ interface AttendanceLineChartProps {
     isLoading?: boolean;
 }
 
-const SERIES_STYLE: Record<
-    GradeLevelValue,
-    { stroke: string; dotClass: string }
-> = {
-    X: { stroke: '#B45309', dotClass: 'bg-chart-3' },
-    XI: { stroke: '#1D4E89', dotClass: 'bg-navy' },
-    XII: { stroke: '#0F6E56', dotClass: 'bg-brand' },
+const seriesStyles = {
+    X: { color: 'var(--chart-3)', dash: '5 3' },
+    XI: { color: 'var(--chart-2)', dash: '2 2' },
+    XII: { color: 'var(--chart-1)', dash: undefined },
 };
+
+const percentageFormat = new Intl.NumberFormat('id-ID', {
+    maximumFractionDigits: 2,
+});
 
 export function AttendanceLineChart({
     data,
@@ -29,80 +48,39 @@ export function AttendanceLineChart({
     isLoading = false,
 }: AttendanceLineChartProps) {
     const [hiddenGrades, setHiddenGrades] = useState<GradeLevelValue[]>([]);
-    const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(
-        null,
-    );
-
-    const toggleGrade = (grade: GradeLevelValue) => {
-        setHiddenGrades((prev) => {
-            if (prev.includes(grade)) {
-                return prev.filter((item) => item !== grade);
-            }
-
-            if (prev.length >= data.series.length - 1) {
-                return prev;
-            }
-
-            return [...prev, grade];
-        });
-    };
+    const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
     const visibleSeries = data.series.filter(
-        (item) => !hiddenGrades.includes(item.key),
+        (series) => !hiddenGrades.includes(series.key),
     );
     const hasAnyValue = data.series.some((series) =>
-        series.values.some((value) => value !== null),
+        series.values.some((value) => value != null),
     );
+    const selectedIndex = data.days.findIndex(
+        (day) => day.date === selectedDate,
+    );
+    const activeIndex =
+        selectedIndex < 0 ? data.days.length - 1 : selectedIndex;
+    const activeDay = data.days[activeIndex];
+    const chartData = data.days.map((day, index) => ({
+        ...day,
+        ...Object.fromEntries(
+            data.series.map((series) => [series.key, series.values[index]]),
+        ),
+    }));
 
-    const activeDayIdx = (() => {
-        if (data.days.length === 0) {
-            return -1;
+    const selectDay = ({ activeLabel }: { activeLabel?: string | number }) => {
+        if (typeof activeLabel === 'string') {
+            setSelectedDate(activeLabel);
         }
-
-        if (selectedDayIndex !== null && selectedDayIndex < data.days.length) {
-            return selectedDayIndex;
-        }
-
-        return data.days.length - 1;
-    })();
-
-    const activeDay = activeDayIdx >= 0 ? data.days[activeDayIdx] : null;
-
-    const svgWidth = 560;
-    const svgHeight = 205;
-    const padLeft = 36;
-    const padRight = 14;
-    const padTop = 14;
-    const padBottom = 26;
-    const plotWidth = svgWidth - padLeft - padRight;
-    const plotHeight = svgHeight - padTop - padBottom;
-
-    const yMin = 70;
-    const yMax = 100;
-    const yTicks = [100, 90, 80, 70];
-
-    const xFor = (index: number): number => {
-        if (data.days.length <= 1) {
-            return padLeft + plotWidth / 2;
-        }
-
-        return padLeft + (index / (data.days.length - 1)) * plotWidth;
     };
-
-    const yFor = (value: number): number => {
-        const clamped = Math.max(yMin, Math.min(yMax, value));
-        const ratio = (clamped - yMin) / (yMax - yMin);
-
-        return padTop + plotHeight - ratio * plotHeight;
-    };
-
-    const labelStep = data.days.length > 18 ? 3 : data.days.length > 10 ? 2 : 1;
 
     return (
         <section
             aria-labelledby="attendance-chart-title"
+            aria-busy={isLoading}
             className={cn(
-                'flex h-full flex-col rounded-[20px] border border-border-subtle bg-card p-5 transition-opacity duration-150',
+                'flex h-full min-w-0 flex-col rounded-[20px] border border-border-subtle bg-card p-5 transition-opacity duration-150',
                 isLoading && 'opacity-70',
             )}
         >
@@ -115,36 +93,54 @@ export function AttendanceLineChart({
                         Kehadiran Harian per Tingkat Kelas (%)
                     </h2>
                     <p className="mt-0.5 text-xs text-ink-muted">
-                        Ketuk titik tanggal atau tombol tingkat kelas di bawah
-                        untuk membandingkan.
+                        Pilih tanggal atau tingkat kelas untuk membandingkan.
                     </p>
                 </div>
 
-                <div className="flex shrink-0 items-center">
-                    <label htmlFor="attendance-days-select" className="sr-only">
-                        Rentang hari kehadiran siswa
-                    </label>
-                    <select
-                        id="attendance-days-select"
-                        value={days}
-                        onChange={(event) =>
-                            onDaysChange(
-                                Number(event.target.value) as AttendanceDays,
-                            )
-                        }
-                        className="min-h-11 rounded-xl border border-border-control bg-shell px-3 py-1.5 text-xs font-semibold text-ink hover:bg-canvas"
+                <Select
+                    value={String(days)}
+                    onValueChange={(value) =>
+                        onDaysChange(Number(value) as AttendanceDays)
+                    }
+                >
+                    <SelectTrigger
+                        aria-label="Rentang hari kehadiran siswa"
+                        className="min-h-11 shrink-0 cursor-pointer"
                     >
-                        <option value={7}>7 hari</option>
-                        <option value={15}>15 hari</option>
-                        <option value={30}>30 hari</option>
-                    </select>
-                </div>
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent
+                        align="end"
+                        className="motion-reduce:animate-none"
+                    >
+                        <SelectGroup>
+                            <SelectItem
+                                value="7"
+                                className="min-h-11 cursor-pointer"
+                            >
+                                7 hari
+                            </SelectItem>
+                            <SelectItem
+                                value="15"
+                                className="min-h-11 cursor-pointer"
+                            >
+                                15 hari
+                            </SelectItem>
+                            <SelectItem
+                                value="30"
+                                className="min-h-11 cursor-pointer"
+                            >
+                                30 hari
+                            </SelectItem>
+                        </SelectGroup>
+                    </SelectContent>
+                </Select>
             </div>
 
             {!hasAnyValue ? (
                 <div className="mt-6 flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-border-control/50 bg-shell px-4 py-10 text-center">
                     <p className="text-sm font-semibold text-ink">
-                        Belum ada rekap kehadiran harian pada semester ini.
+                        Belum ada rekap kehadiran dalam {days} hari terakhir.
                     </p>
                     <p className="mt-1 max-w-sm text-xs text-ink-muted">
                         Data kehadiran per tingkat kelas akan muncul setelah
@@ -163,28 +159,17 @@ export function AttendanceLineChart({
                             </span>
                             <div className="flex flex-wrap items-center gap-3 tabular-nums">
                                 {visibleSeries.map((series) => {
-                                    const rate = series.values[activeDayIdx];
+                                    const rate = series.values[activeIndex];
 
                                     return (
                                         <span
                                             key={series.key}
-                                            className="inline-flex items-center gap-1.5 font-semibold text-ink"
+                                            className="font-semibold text-ink"
                                         >
-                                            <span
-                                                aria-hidden="true"
-                                                className={cn(
-                                                    'size-2 rounded-full',
-                                                    SERIES_STYLE[series.key]
-                                                        .dotClass,
-                                                )}
-                                            />
-                                            <span>{series.label}:</span>
-                                            <span>
-                                                {rate !== null &&
-                                                rate !== undefined
-                                                    ? `${rate.toFixed(1).replace('.', ',')}%`
-                                                    : '-'}
-                                            </span>
+                                            {series.label}:{' '}
+                                            {rate == null
+                                                ? '-'
+                                                : `${percentageFormat.format(rate)}%`}
                                         </span>
                                     );
                                 })}
@@ -192,175 +177,99 @@ export function AttendanceLineChart({
                         </div>
                     )}
 
-                    <div className="w-full">
-                        <svg
-                            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-                            role="img"
-                            aria-label={`Grafik garis persentase kehadiran harian ${days} hari terakhir untuk Kelas X, XI, dan XII`}
-                            className="h-auto w-full overflow-visible"
-                        >
-                            {yTicks.map((tick) => {
-                                const y = yFor(tick);
-
-                                return (
-                                    <g key={tick}>
-                                        <line
-                                            x1={padLeft}
-                                            y1={y}
-                                            x2={svgWidth - padRight}
-                                            y2={y}
-                                            stroke="#D5DBD7"
-                                            strokeDasharray="3 3"
-                                            strokeWidth={1}
-                                        />
-                                        <text
-                                            x={padLeft - 8}
-                                            y={y + 4}
-                                            textAnchor="end"
-                                            fill="#4A5954"
-                                            fontSize="11"
-                                            fontWeight="500"
-                                        >
-                                            {tick}%
-                                        </text>
-                                    </g>
-                                );
-                            })}
-
-                            {activeDayIdx >= 0 && (
-                                <line
-                                    x1={xFor(activeDayIdx)}
-                                    y1={padTop}
-                                    x2={xFor(activeDayIdx)}
-                                    y2={padTop + plotHeight}
-                                    stroke="#0F6E56"
-                                    strokeOpacity={0.35}
-                                    strokeWidth={1.5}
+                    <div className="h-52 min-w-0">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <LineChart
+                                data={chartData}
+                                accessibilityLayer
+                                aria-label={`Grafik kehadiran harian ${days} hari terakhir`}
+                                onMouseMove={selectDay}
+                                onClick={selectDay}
+                                margin={{ top: 8, right: 12 }}
+                                className="cursor-pointer"
+                            >
+                                <CartesianGrid
+                                    vertical={false}
+                                    stroke="var(--color-border-subtle)"
+                                    strokeDasharray="3 3"
                                 />
-                            )}
+                                <XAxis
+                                    dataKey="date"
+                                    tickFormatter={(date) =>
+                                        data.days.find(
+                                            (day) => day.date === date,
+                                        )?.label ?? date
+                                    }
+                                    tick={{
+                                        fill: 'var(--color-ink-muted)',
+                                        fontSize: 11,
+                                    }}
+                                    tickLine={false}
+                                    axisLine={false}
+                                    minTickGap={12}
+                                />
+                                <YAxis
+                                    domain={[0, 100]}
+                                    ticks={[0, 25, 50, 75, 100]}
+                                    width={44}
+                                    tickFormatter={(value) => `${value}%`}
+                                    tick={{
+                                        fill: 'var(--color-ink-muted)',
+                                        fontSize: 11,
+                                    }}
+                                    tickLine={false}
+                                    axisLine={false}
+                                />
+                                <ReferenceLine
+                                    x={activeDay?.date}
+                                    stroke="var(--color-border-control)"
+                                />
+                                <Tooltip
+                                    cursor={false}
+                                    filterNull={false}
+                                    isAnimationActive={false}
+                                    wrapperClassName="text-xs"
+                                    contentStyle={{
+                                        backgroundColor: 'var(--color-card)',
+                                        borderColor:
+                                            'var(--color-border-subtle)',
+                                        borderRadius: 8,
+                                        color: 'var(--color-ink)',
+                                    }}
+                                    labelFormatter={(date) =>
+                                        data.days.find(
+                                            (day) => day.date === date,
+                                        )?.full_label
+                                    }
+                                    formatter={(rate) =>
+                                        typeof rate === 'number'
+                                            ? `${percentageFormat.format(rate)}%`
+                                            : 'Belum dicatat'
+                                    }
+                                />
+                                {visibleSeries.map((series) => {
+                                    const style = seriesStyles[series.key];
 
-                            {visibleSeries.map((series) => {
-                                const color = SERIES_STYLE[series.key].stroke;
-                                const coordinates = series.values
-                                    .map((value, idx) =>
-                                        value !== null
-                                            ? {
-                                                  x: xFor(idx),
-                                                  y: yFor(value),
-                                                  idx,
-                                                  value,
-                                              }
-                                            : null,
-                                    )
-                                    .filter(
-                                        (
-                                            point,
-                                        ): point is {
-                                            x: number;
-                                            y: number;
-                                            idx: number;
-                                            value: number;
-                                        } => point !== null,
-                                    );
-
-                                const pathData = coordinates
-                                    .map(
-                                        (pt, i) =>
-                                            `${i === 0 ? 'M' : 'L'} ${pt.x} ${pt.y}`,
-                                    )
-                                    .join(' ');
-
-                                return (
-                                    <g key={series.key}>
-                                        {pathData && (
-                                            <path
-                                                d={pathData}
-                                                fill="none"
-                                                stroke={color}
-                                                strokeWidth={2}
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                            />
-                                        )}
-                                        {coordinates.map((pt) => {
-                                            const isSelected =
-                                                pt.idx === activeDayIdx;
-
-                                            return (
-                                                <circle
-                                                    key={`${series.key}-${pt.idx}`}
-                                                    cx={pt.x}
-                                                    cy={pt.y}
-                                                    r={isSelected ? 4.5 : 3}
-                                                    fill="#FFFFFF"
-                                                    stroke={color}
-                                                    strokeWidth={
-                                                        isSelected ? 2.5 : 1.75
-                                                    }
-                                                />
-                                            );
-                                        })}
-                                    </g>
-                                );
-                            })}
-
-                            {data.days.map((day, idx) => {
-                                const x = xFor(idx);
-                                const showLabel =
-                                    idx === 0 ||
-                                    idx === data.days.length - 1 ||
-                                    idx % labelStep === 0;
-
-                                return (
-                                    <g key={day.date}>
-                                        {showLabel && (
-                                            <text
-                                                x={x}
-                                                y={svgHeight - 6}
-                                                textAnchor="middle"
-                                                fill={
-                                                    idx === activeDayIdx
-                                                        ? '#14231F'
-                                                        : '#4A5954'
-                                                }
-                                                fontSize="11"
-                                                fontWeight={
-                                                    idx === activeDayIdx
-                                                        ? '700'
-                                                        : '500'
-                                                }
-                                            >
-                                                {day.label}
-                                            </text>
-                                        )}
-                                        <rect
-                                            x={
-                                                x -
-                                                plotWidth /
-                                                    Math.max(
-                                                        data.days.length * 2,
-                                                        2,
-                                                    )
-                                            }
-                                            y={padTop}
-                                            width={
-                                                plotWidth /
-                                                Math.max(data.days.length, 1)
-                                            }
-                                            height={plotHeight + padBottom}
-                                            fill="transparent"
-                                            className="cursor-pointer"
-                                            onMouseEnter={() =>
-                                                setSelectedDayIndex(idx)
-                                            }
-                                            onClick={() =>
-                                                setSelectedDayIndex(idx)
-                                            }
+                                    return (
+                                        <Line
+                                            key={series.key}
+                                            dataKey={series.key}
+                                            name={series.label}
+                                            stroke={style.color}
+                                            strokeDasharray={style.dash}
+                                            strokeWidth={2}
+                                            dot={{
+                                                r: 3,
+                                                fill: 'var(--color-card)',
+                                                strokeDasharray: 'none',
+                                            }}
+                                            connectNulls={false}
+                                            isAnimationActive={false}
                                         />
-                                    </g>
-                                );
-                            })}
-                        </svg>
+                                    );
+                                })}
+                            </LineChart>
+                        </ResponsiveContainer>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -374,10 +283,24 @@ export function AttendanceLineChart({
                                     <button
                                         key={series.key}
                                         type="button"
-                                        onClick={() => toggleGrade(series.key)}
+                                        onClick={() =>
+                                            setHiddenGrades((current) =>
+                                                isHidden
+                                                    ? current.filter(
+                                                          (grade) =>
+                                                              grade !==
+                                                              series.key,
+                                                      )
+                                                    : [...current, series.key],
+                                            )
+                                        }
                                         aria-pressed={!isHidden}
+                                        disabled={
+                                            !isHidden &&
+                                            visibleSeries.length === 1
+                                        }
                                         className={cn(
-                                            'inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors duration-150',
+                                            'inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60',
                                             isHidden
                                                 ? 'border-border-subtle bg-shell text-ink-muted line-through'
                                                 : 'border-border-control/40 bg-card text-ink hover:bg-shell',
@@ -385,14 +308,17 @@ export function AttendanceLineChart({
                                     >
                                         <span
                                             aria-hidden="true"
+                                            style={{
+                                                backgroundColor:
+                                                    seriesStyles[series.key]
+                                                        .color,
+                                            }}
                                             className={cn(
                                                 'size-2.5 rounded-xs',
-                                                SERIES_STYLE[series.key]
-                                                    .dotClass,
                                                 isHidden && 'opacity-35',
                                             )}
                                         />
-                                        <span>{series.label}</span>
+                                        {series.label}
                                     </button>
                                 );
                             })}
@@ -402,13 +328,11 @@ export function AttendanceLineChart({
                             <button
                                 type="button"
                                 onClick={() =>
-                                    setSelectedDayIndex((prev) => {
-                                        const current =
-                                            prev ?? data.days.length - 1;
-                                        return Math.max(0, current - 1);
-                                    })
+                                    setSelectedDate(
+                                        data.days[activeIndex - 1].date,
+                                    )
                                 }
-                                disabled={activeDayIdx <= 0}
+                                disabled={activeIndex <= 0}
                                 aria-label="Lihat hari sebelumnya"
                                 className="min-h-11 rounded-lg border border-border-control/50 bg-card px-3 text-xs font-semibold text-ink hover:bg-shell disabled:opacity-45"
                             >
@@ -417,16 +341,11 @@ export function AttendanceLineChart({
                             <button
                                 type="button"
                                 onClick={() =>
-                                    setSelectedDayIndex((prev) => {
-                                        const current =
-                                            prev ?? data.days.length - 1;
-                                        return Math.min(
-                                            data.days.length - 1,
-                                            current + 1,
-                                        );
-                                    })
+                                    setSelectedDate(
+                                        data.days[activeIndex + 1].date,
+                                    )
                                 }
-                                disabled={activeDayIdx >= data.days.length - 1}
+                                disabled={activeIndex >= data.days.length - 1}
                                 aria-label="Lihat hari berikutnya"
                                 className="min-h-11 rounded-lg border border-border-control/50 bg-card px-3 text-xs font-semibold text-ink hover:bg-shell disabled:opacity-45"
                             >

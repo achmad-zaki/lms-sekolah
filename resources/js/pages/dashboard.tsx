@@ -13,6 +13,14 @@ import {
 import { QuickEntryModal } from '@/components/lms/quick-entry-modal';
 import { StatusBadge } from '@/components/lms/status-badge';
 import { StudentDetailModal } from '@/components/lms/student-detail-modal';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { LmsLayout } from '@/layouts/lms-layout';
 import { formatDelta, formatNumber, formatRupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -490,34 +498,50 @@ export default function Dashboard({
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2">
-                                <label
-                                    htmlFor="payment-period-select"
-                                    className="sr-only"
-                                >
-                                    Filter periode pembayaran SPP
-                                </label>
-                                <select
-                                    id="payment-period-select"
+                                <Select
                                     value={filters.payment_period}
-                                    onChange={(event) =>
+                                    onValueChange={(value) =>
                                         applyFilters(
                                             {
-                                                payment_period: event.target
-                                                    .value as PaymentPeriod,
+                                                payment_period:
+                                                    value as PaymentPeriod,
                                             },
                                             ['latestPayments', 'filters'],
                                         )
                                     }
-                                    className="min-h-11 rounded-xl border border-border-control bg-shell px-3 py-1.5 text-xs font-semibold text-ink hover:bg-canvas"
                                 >
-                                    <option value="this_month">
-                                        Bulan Ini
-                                    </option>
-                                    <option value="last_month">
-                                        Bulan Lalu
-                                    </option>
-                                    <option value="all">Semua Periode</option>
-                                </select>
+                                    <SelectTrigger
+                                        aria-label="Filter periode pembayaran SPP"
+                                        className="min-h-11 shrink-0 cursor-pointer"
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent
+                                        align="end"
+                                        className="motion-reduce:animate-none"
+                                    >
+                                        <SelectGroup>
+                                            <SelectItem
+                                                value="this_month"
+                                                className="min-h-11 cursor-pointer"
+                                            >
+                                                Bulan Ini
+                                            </SelectItem>
+                                            <SelectItem
+                                                value="last_month"
+                                                className="min-h-11 cursor-pointer"
+                                            >
+                                                Bulan Lalu
+                                            </SelectItem>
+                                            <SelectItem
+                                                value="all"
+                                                className="min-h-11 cursor-pointer"
+                                            >
+                                                Semua Periode
+                                            </SelectItem>
+                                        </SelectGroup>
+                                    </SelectContent>
+                                </Select>
 
                                 <Link
                                     href={dashboard.url({

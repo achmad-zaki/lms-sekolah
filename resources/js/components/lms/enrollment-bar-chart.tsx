@@ -1,4 +1,21 @@
 import { useState } from 'react';
+import {
+    Bar,
+    BarChart,
+    CartesianGrid,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis,
+} from 'recharts';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { formatDelta, formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { EnrollmentPoint, EnrollmentRange } from '@/types';
@@ -25,35 +42,24 @@ export function EnrollmentBarChart({
     );
     const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
-    const activeIndex = (() => {
-        if (data.length === 0) {
-            return -1;
-        }
-
-        if (selectedKey !== null) {
-            const found = data.findIndex((item) => item.key === selectedKey);
-            if (found >= 0) {
-                return found;
-            }
-        }
-
-        return peakIndex;
-    })();
-
-    const activePoint = activeIndex >= 0 ? data[activeIndex] : null;
-    const maxCount = Math.max(...data.map((point) => point.count), 1);
-    const niceMax = Math.max(10, Math.ceil(maxCount / 10) * 10);
-    const ticks = [
-        niceMax,
-        Math.round(niceMax * 0.66),
-        Math.round(niceMax * 0.33),
-        0,
-    ];
+    const activePoint =
+        data.find((point) => point.key === selectedKey) ?? data[peakIndex];
+    const delta = activePoint ? formatDelta(activePoint.delta_percent) : null;
     const hasAnyData = data.some((point) => point.count > 0);
+    const selectMonth = ({
+        activeLabel,
+    }: {
+        activeLabel?: string | number;
+    }) => {
+        if (typeof activeLabel === 'string') {
+            setSelectedKey(activeLabel);
+        }
+    };
 
     return (
         <section
             aria-labelledby="enrollment-chart-title"
+            aria-busy={isLoading}
             className={cn(
                 'flex h-full flex-col rounded-[20px] border border-border-subtle bg-card p-5 transition-opacity duration-150',
                 isLoading && 'opacity-70',
@@ -73,25 +79,38 @@ export function EnrollmentBarChart({
                     </p>
                 </div>
 
-                <div className="flex shrink-0 items-center">
-                    <label
-                        htmlFor="enrollment-range-select"
-                        className="sr-only"
+                <Select
+                    value={range}
+                    onValueChange={(value) =>
+                        onRangeChange(value as EnrollmentRange)
+                    }
+                >
+                    <SelectTrigger
+                        aria-label="Rentang bulan pendaftaran siswa"
+                        className="min-h-11 shrink-0 cursor-pointer"
                     >
-                        Rentang bulan pendaftaran siswa
-                    </label>
-                    <select
-                        id="enrollment-range-select"
-                        value={range}
-                        onChange={(event) =>
-                            onRangeChange(event.target.value as EnrollmentRange)
-                        }
-                        className="min-h-11 rounded-xl border border-border-control bg-shell px-3 py-1.5 text-xs font-semibold text-ink hover:bg-canvas"
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent
+                        align="end"
+                        className="motion-reduce:animate-none"
                     >
-                        <option value="6m">6 bulan</option>
-                        <option value="12m">12 bulan</option>
-                    </select>
-                </div>
+                        <SelectGroup>
+                            <SelectItem
+                                value="6m"
+                                className="min-h-11 cursor-pointer"
+                            >
+                                6 bulan
+                            </SelectItem>
+                            <SelectItem
+                                value="12m"
+                                className="min-h-11 cursor-pointer"
+                            >
+                                12 bulan
+                            </SelectItem>
+                        </SelectGroup>
+                    </SelectContent>
+                </Select>
             </div>
 
             {!hasAnyData ? (
@@ -130,106 +149,105 @@ export function EnrollmentBarChart({
                                 </span>
                             </div>
                             <span className="font-semibold text-[#6EE7B7] tabular-nums">
-                                {formatDelta(activePoint.delta_percent) !== null
-                                    ? `${formatDelta(activePoint.delta_percent)} dibanding bulan sebelumnya`
+                                {delta !== null
+                                    ? `${delta} dibanding bulan sebelumnya`
                                     : 'Bulan pembanding belum tersedia'}
                             </span>
                         </div>
                     )}
 
-                    <div className="grid grid-cols-[2.25rem_1fr] items-end gap-2 pt-2">
-                        <div
-                            aria-hidden="true"
-                            className="flex h-52 flex-col justify-between pb-7 text-right text-[11px] font-medium text-ink-muted tabular-nums"
-                        >
-                            {ticks.map((tick) => (
-                                <span key={tick}>{tick}</span>
-                            ))}
-                        </div>
-
-                        <div className="relative h-52">
-                            <div
-                                aria-hidden="true"
-                                className="pointer-events-none absolute inset-x-0 top-0 bottom-7 flex flex-col justify-between"
-                            >
-                                {ticks.map((tick) => (
-                                    <div
-                                        key={tick}
-                                        className="border-t border-dashed border-border-subtle"
-                                    />
-                                ))}
-                            </div>
-
-                            <div
-                                role="group"
+                    <div className="h-52 min-w-0">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart
+                                data={data}
+                                accessibilityLayer
                                 aria-label="Grafik batang pendaftaran siswa baru per bulan"
-                                className="relative z-10 flex h-full items-end gap-1.5 sm:gap-2.5"
+                                onMouseMove={selectMonth}
+                                onClick={selectMonth}
+                                margin={{ top: 5, right: 8 }}
+                                className="cursor-pointer"
                             >
-                                {data.map((point) => {
-                                    const isActive =
-                                        activePoint?.key === point.key;
-                                    const heightPercent =
-                                        point.count === 0
-                                            ? 4
-                                            : Math.max(
-                                                  10,
-                                                  Math.round(
-                                                      (point.count / niceMax) *
-                                                          100,
-                                                  ),
-                                              );
-                                    const deltaLabel = formatDelta(
-                                        point.delta_percent,
-                                    );
+                                <CartesianGrid
+                                    vertical={false}
+                                    stroke="var(--color-border-subtle)"
+                                    strokeDasharray="3 3"
+                                />
+                                <XAxis
+                                    dataKey="key"
+                                    tickFormatter={(key) =>
+                                        data.find((point) => point.key === key)
+                                            ?.label ?? key
+                                    }
+                                    tick={{
+                                        fill: 'var(--color-ink-muted)',
+                                        fontSize: 11,
+                                    }}
+                                    tickLine={false}
+                                    axisLine={false}
+                                    minTickGap={8}
+                                />
+                                <YAxis
+                                    width={40}
+                                    allowDecimals={false}
+                                    tickFormatter={(value) =>
+                                        formatNumber(value)
+                                    }
+                                    tick={{
+                                        fill: 'var(--color-ink-muted)',
+                                        fontSize: 11,
+                                    }}
+                                    tickLine={false}
+                                    axisLine={false}
+                                />
+                                <Tooltip
+                                    isAnimationActive={false}
+                                    cursor={{ fill: 'var(--color-brand-soft)' }}
+                                    wrapperClassName="text-xs"
+                                    contentStyle={{
+                                        backgroundColor: 'var(--color-card)',
+                                        borderColor:
+                                            'var(--color-border-subtle)',
+                                        borderRadius: 8,
+                                        color: 'var(--color-ink)',
+                                    }}
+                                    labelFormatter={(key) => {
+                                        const point = data.find(
+                                            (item) => item.key === key,
+                                        );
+                                        if (!point) {
+                                            return undefined;
+                                        }
 
-                                    return (
-                                        <button
-                                            key={point.key}
-                                            type="button"
-                                            onClick={() =>
-                                                setSelectedKey(point.key)
-                                            }
-                                            onMouseEnter={() =>
-                                                setSelectedKey(point.key)
-                                            }
-                                            aria-pressed={isActive}
-                                            aria-label={`${point.full_label}: ${point.count} siswa${deltaLabel ? `, ${deltaLabel} dari bulan sebelumnya` : ''}`}
-                                            className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2 rounded-lg focus-visible:outline-2"
-                                        >
-                                            <span className="flex h-[calc(100%-1.75rem)] w-full items-end justify-center">
-                                                <span
-                                                    style={{
-                                                        height: `${heightPercent}%`,
-                                                    }}
-                                                    className={cn(
-                                                        'block w-full max-w-11 rounded-t-xl border transition-colors duration-150',
-                                                        isActive
-                                                            ? 'border-brand bg-brand'
-                                                            : 'border-brand-bar-border bg-brand-soft group-hover:border-brand group-hover:bg-brand/25',
-                                                    )}
-                                                />
-                                            </span>
-                                            <span
-                                                className={cn(
-                                                    'text-[11px] leading-none font-medium',
-                                                    isActive
-                                                        ? 'font-bold text-ink'
-                                                        : 'text-ink-muted',
-                                                )}
-                                            >
-                                                {point.label}
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
+                                        const change = formatDelta(
+                                            point.delta_percent,
+                                        );
+
+                                        return change
+                                            ? `${point.full_label} (${change})`
+                                            : point.full_label;
+                                    }}
+                                    formatter={(value) =>
+                                        typeof value === 'number'
+                                            ? `${formatNumber(value)} siswa`
+                                            : ''
+                                    }
+                                />
+                                <Bar
+                                    dataKey="count"
+                                    name="Pendaftar"
+                                    fill="var(--chart-1)"
+                                    radius={[6, 6, 0, 0]}
+                                    maxBarSize={44}
+                                    isAnimationActive={false}
+                                />
+                            </BarChart>
+                        </ResponsiveContainer>
                     </div>
 
                     <div className="flex items-center justify-center gap-2 pt-1 text-xs font-medium text-ink-muted">
                         <span
                             aria-hidden="true"
-                            className="inline-block size-2.5 rounded-xs bg-brand"
+                            className="inline-block size-2.5 rounded-xs bg-chart-1"
                         />
                         <span>Total Pendaftar Siswa Baru</span>
                     </div>
