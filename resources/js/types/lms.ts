@@ -409,3 +409,23 @@ export interface AttendanceStudentRow {
     sudah_dicatat: boolean;
     waktu_catat: string | null;
 }
+
+export type AnnouncementTargetValue = 'semua' | 'guru' | 'siswa';
+
+export interface AnnouncementTargetOption {
+    value: AnnouncementTargetValue;
+    label: string;
+}
+
+export interface AnnouncementRow {
+    id: number;
+    kelas_id: number | null;
+    kelas_nama: string;
+    pembuat_nama: string;
+    judul: string;
+    isi: string;
+    target_role: AnnouncementTargetValue;
+    target_label: string;
+    is_disematkan: boolean;
+    tanggal_publikasi: string | null;
+}

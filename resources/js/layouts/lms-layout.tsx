@@ -297,9 +297,10 @@ export function LmsLayout({
         },
         {
             id: 'informasi',
-            title: 'Informasi',
+            title: 'Pengumuman',
             Icon: RiMegaphoneLine,
             collapsible: false,
+            standalone: true,
             items: [
                 {
                     id: 'pengumuman',

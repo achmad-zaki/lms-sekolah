@@ -101,7 +101,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::resource('penilaian', AdminPenilaianController::class)->only(['index']);
     Route::resource('absensi', AdminAbsensiController::class)->except(['create', 'edit'])->parameters(['absensi' => 'sesiAbsensi']);
     Route::put('absensi/{sesiAbsensi}/kehadiran', [AdminAbsensiController::class, 'simpanKehadiran'])->name('absensi.kehadiran');
-    Route::resource('pengumuman', AdminPengumumanController::class);
+    Route::resource('pengumuman', AdminPengumumanController::class)->except(['create', 'show', 'edit']);
 
     Route::get('/profil-sekolah', [AdminProfilSekolahController::class, 'index'])->name('profil-sekolah.index');
     Route::get('/profil-sekolah/edit', [AdminProfilSekolahController::class, 'edit'])->name('profil-sekolah.edit');
