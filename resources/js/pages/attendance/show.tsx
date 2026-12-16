@@ -5,7 +5,6 @@ import {
     RiSaveLine,
 } from '@remixicon/react';
 import type { FormEvent } from 'react';
-import { simpanKehadiran } from '@/actions/App/Http/Controllers/Admin/AbsensiController';
 import { StatusBadge } from '@/components/lms/status-badge';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
@@ -29,7 +28,7 @@ import {
 } from '@/components/ui/table';
 import { LmsLayout } from '@/layouts/lms-layout';
 import { formatTanggalIndonesia } from '@/lib/date';
-import { index as absensiIndex } from '@/routes/admin/absensi';
+import { index as absensiIndex, kehadiran } from '@/routes/admin/absensi';
 import type {
     AttendanceStatusOption,
     AttendanceStatusValue,
@@ -123,7 +122,7 @@ export default function AttendanceShow({
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        put(simpanKehadiran.url(session.id), {
+        put(kehadiran.url(session.id), {
             preserveScroll: true,
         });
     };

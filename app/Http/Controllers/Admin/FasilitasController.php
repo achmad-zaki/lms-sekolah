@@ -108,11 +108,13 @@ class FasilitasController extends Controller
 
     public function update(UpdateFasilitasRequest $request, Fasilitas $fasilitas): RedirectResponse
     {
+        $oldPath = $fasilitas->path_gambar;
         $validated = $request->validated();
         $imagePath = ImageUploadHelper::store(
             $request->file('gambar'),
             'fasilitas',
             filled($validated['path_gambar'] ?? null) ? $validated['path_gambar'] : null,
+            $oldPath,
         );
 
         $fasilitas->update([
@@ -125,13 +127,15 @@ class FasilitasController extends Controller
             'is_aktif' => (bool) $validated['is_aktif'],
         ]);
 
+        ImageUploadHelper::deleteIfLocal($oldPath, 'fasilitas', $imagePath);
+
         return back()->with('success', 'Fasilitas berhasil diperbarui.');
     }
 
     public function destroy(Fasilitas $fasilitas): RedirectResponse
     {
-        ImageUploadHelper::deleteIfLocal($fasilitas->path_gambar);
         $fasilitas->delete();
+        ImageUploadHelper::deleteIfLocal($fasilitas->path_gambar, 'fasilitas');
 
         return back()->with('success', 'Fasilitas berhasil dihapus.');
     }

@@ -22,7 +22,6 @@ export interface DashboardFilters {
     semester: Semester;
     enrollment_range: EnrollmentRange;
     attendance_days: AttendanceDays;
-    payment_period: PaymentPeriod;
 }
 
 export interface DashboardKpis {
@@ -39,12 +38,6 @@ export interface DashboardKpis {
     };
     submissions: {
         value: number;
-        delta_percent: number | null;
-        comparison_label: string;
-    };
-    paid_tuition: {
-        value: number;
-        paid_count: number;
         delta_percent: number | null;
         comparison_label: string;
     };

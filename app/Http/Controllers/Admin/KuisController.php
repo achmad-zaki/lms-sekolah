@@ -172,7 +172,16 @@ class KuisController extends Controller
             $updates['maksimal_percobaan'] = $request->integer('maksimal_percobaan');
         }
 
-        $kuis->update($updates);
+        $kuis->fill($updates);
+        if ($kuis->isDirty('pengajaran_id') && $kuis->pengerjaanKuis()->exists()) {
+            return back()->withErrors(['pengajaran_id' => 'Kuis yang sudah dikerjakan tidak dapat dipindahkan.']);
+        }
+        $timingFields = array_intersect(['durasi_menit', 'waktu_mulai', 'waktu_selesai', 'maksimal_percobaan'], array_keys($kuis->getDirty()));
+        if ($timingFields !== [] && $kuis->pengerjaanKuis()->where('status', 'sedang_mengerjakan')
+            ->where('waktu_mulai', '>=', now()->subMinutes($kuis->getOriginal('durasi_menit')))->exists()) {
+            return back()->withErrors(array_fill_keys($timingFields, 'Waktu dan jumlah percobaan tidak dapat diubah saat ada pengerjaan.'));
+        }
+        $kuis->save();
 
         return back()->with('success', "Kuis {$kuis->judul} berhasil diperbarui.");
     }

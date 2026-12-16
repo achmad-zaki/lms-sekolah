@@ -124,6 +124,17 @@ test('admin can record student attendance and session with records cannot be del
         ->firstOrFail();
 
     expect($record->status)->toBe(StatusAbsensi::Izin->value);
+    $otherClass = Kelas::query()->whereKeyNot($assignment->kelas_id)->firstOrFail();
+    $this->patch(route('admin.pengajaran.update', $assignment), [
+        'kelas_id' => $otherClass->id, 'is_aktif' => true,
+    ])->assertSessionHasErrors('kelas_id');
+    $other = $assignment->replicate();
+    $other->kelas_id = $otherClass->id;
+    $other->save();
+    $this->patch(route('admin.absensi.update', $sesi), [
+        'pengajaran_id' => $other->id, 'tanggal' => '2026-12-16', 'pertemuan_ke' => 1, 'is_terbuka' => true,
+    ])->assertSessionHasErrors('pengajaran_id');
+    expect($sesi->fresh()->pengajaran_id)->toBe($assignment->id);
     expect($record->keterangan)->toBe('Acara keluarga');
     expect($record->dicatat_oleh)->toBe($admin->id);
 

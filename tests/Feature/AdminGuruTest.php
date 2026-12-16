@@ -7,6 +7,7 @@ use App\Models\MataPelajaran;
 use App\Models\Pengajaran;
 use App\Models\User;
 use Database\Seeders\LmsDataSeeder;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('admin guru page lists, filters, creates, updates, and deletes teacher in database', function () {
@@ -38,6 +39,7 @@ test('admin guru page lists, filters, creates, updates, and deletes teacher in d
     $createdGuru = Guru::query()->where('nip', '199201012020012001')->first();
     expect($createdGuru)->not->toBeNull();
     expect($createdGuru?->nama_lengkap)->toBe('Dewi Sartika, M.Pd');
+    expect(Hash::check($createdGuru->nip, $createdGuru->user->password))->toBeFalse();
 
     $this->get(route('admin.guru.index', [
         'search' => '199201012020012001',

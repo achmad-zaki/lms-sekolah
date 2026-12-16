@@ -24,6 +24,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { home } from '@/routes';
 import { store as loginStore } from '@/routes/login';
+import { request } from '@/routes/password';
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
     RiArrowLeftLine,
@@ -38,7 +39,6 @@ import { useState } from 'react';
 const PORTAL_HIGHLIGHTS = [
     'Pantau kehadiran harian siswa per tingkat kelas',
     'Kelola data rombel, mata pelajaran, dan pengumpulan tugas',
-    'Catat status pembayaran SPP secara transparan',
 ] as const;
 
 export default function Login() {
@@ -117,9 +117,8 @@ export default function Login() {
                     </h2>
 
                     <p className="mt-3 max-w-md text-sm leading-relaxed text-white/85">
-                        Akses ringkasan kelas, data siswa, laporan kehadiran,
-                        hingga catatan pembayaran SPP dari satu ruang kerja yang
-                        rapi.
+                        Lihat ringkasan kelas, data siswa, dan laporan
+                        kehadiran.
                     </p>
 
                     <ul className="mt-6 flex flex-col gap-2.5 border-t border-white/15 pt-5">
@@ -176,8 +175,7 @@ export default function Login() {
                             </CardTitle>
                             <CardDescription>
                                 Gunakan akun sekolah Anda untuk membuka
-                                ringkasan akademik, data siswa, kelas, dan
-                                pembayaran SPP.
+                                ringkasan akademik, data siswa, dan kelas.
                             </CardDescription>
                         </CardHeader>
 
@@ -316,6 +314,12 @@ export default function Login() {
                                     </Field>
                                 </FieldGroup>
                             </form>
+                            <Link
+                                href={request.url()}
+                                className="mt-4 block py-3 text-center text-sm text-primary underline"
+                            >
+                                Buat kata sandi pertama atau atur ulang
+                            </Link>
                         </CardContent>
                     </Card>
                 </main>

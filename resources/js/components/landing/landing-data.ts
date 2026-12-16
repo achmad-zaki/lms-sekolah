@@ -62,7 +62,7 @@ export const HERO_FACTS = [
     },
     {
         label: 'Sistem Akademik',
-        value: 'LMS Terpadu Absensi, Tugas & SPP',
+        value: 'Absensi, Tugas & Nilai',
     },
 ] as const;
 
@@ -160,12 +160,6 @@ export const CO_CURRICULAR_ACTIVITIES: ActivityItem[] = [
 ];
 
 export const TESTIMONIALS: TestimonialItem[] = [
-    {
-        id: 'orang-tua',
-        quote: 'Sebagai orang tua, saya merasa tenang karena kehadiran anak dan rincian SPP tercatat rapi. Guru wali kelas juga cepat merespons ketika ada kendala tugas di semester genap.',
-        name: 'Ibu Ratna Dewi',
-        role: 'Orang Tua Siswa Kelas XI IPA 1',
-    },
     {
         id: 'siswa',
         quote: 'Suasana belajar di perpustakaan dan laboratorium bikin tugas kelompok jadi seru. Kami juga terbiasa mengumpulkan tugas tepat waktu lewat portal LMS sekolah.',

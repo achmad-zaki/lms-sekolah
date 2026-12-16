@@ -13,7 +13,6 @@ use App\Models\KelasSiswa;
 use App\Models\Pengajaran;
 use App\Models\PengumpulanTugas;
 use App\Models\Semester;
-use App\Models\Siswa;
 use App\Models\TahunAjaran;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -51,11 +50,6 @@ class DashboardController extends Controller
         $attendanceDays = $request->integer('attendance_days', 15);
         if (! in_array($attendanceDays, [7, 15, 30], true)) {
             $attendanceDays = 15;
-        }
-
-        $paymentPeriod = $request->string('payment_period')->toString();
-        if (! in_array($paymentPeriod, ['this_month', 'last_month', 'all'], true)) {
-            $paymentPeriod = 'this_month';
         }
 
         $today = CarbonImmutable::today();
@@ -104,7 +98,6 @@ class DashboardController extends Controller
                 'semester' => $semester->value,
                 'enrollment_range' => $enrollmentRange,
                 'attendance_days' => $attendanceDays,
-                'payment_period' => $paymentPeriod,
             ],
             'kpis' => [
                 'active_students' => [
@@ -123,17 +116,10 @@ class DashboardController extends Controller
                     'delta_percent' => $this->percentageDelta($recentSubmissions, $previousSubmissions),
                     'comparison_label' => '30 hari terakhir',
                 ],
-                'paid_tuition' => [
-                    'value' => 0,
-                    'paid_count' => 0,
-                    'delta_percent' => null,
-                    'comparison_label' => 'Bulan berjalan',
-                ],
             ],
             'enrollmentChart' => fn (): array => $this->buildEnrollmentChart($registeredEnrollments, $enrollmentRange === '12m' ? 12 : 6, $today),
             'attendanceChart' => fn (): array => $this->buildAttendanceChart($semesterId, $attendanceDays, $today),
             'latestRegistrations' => fn (): array => $this->latestRegistrations($registeredEnrollments),
-            'latestPayments' => [],
             'quickEntryOptions' => fn (): array => [
                 'classes' => (clone $activeClasses)
                     ->aktifDiSemesterAktif()
@@ -144,17 +130,6 @@ class DashboardController extends Controller
                         'id' => $class->id,
                         'name' => $class->nama_kelas,
                         'grade_level' => $class->tingkat,
-                    ])->all(),
-                'students' => Siswa::query()
-                    ->whereIn('id', (clone $registeredEnrollments)->select('siswa_id'))
-                    ->orderBy('nama_lengkap')
-                    ->orderBy('id')
-                    ->limit(60)
-                    ->get(['id', 'nis', 'nama_lengkap'])
-                    ->map(fn (Siswa $student): array => [
-                        'id' => $student->id,
-                        'student_number' => $student->nis,
-                        'name' => $student->nama_lengkap,
                     ])->all(),
             ],
         ]);

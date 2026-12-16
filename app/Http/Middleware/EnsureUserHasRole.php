@@ -12,7 +12,7 @@ class EnsureUserHasRole
     {
         $user = $request->user();
 
-        if ($user === null || ! $user->is_aktif) {
+        if ($user === null || ! $user->canAccessPortal()) {
             abort(403, 'Akun Anda tidak aktif atau tidak memiliki akses.');
         }
 

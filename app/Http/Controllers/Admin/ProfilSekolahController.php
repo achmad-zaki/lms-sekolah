@@ -49,6 +49,7 @@ class ProfilSekolahController extends Controller
             filled($validated['path_foto_kepala_sekolah'] ?? null)
                 ? $validated['path_foto_kepala_sekolah']
                 : null,
+            $profil?->path_foto_kepala_sekolah,
         );
 
         $logoPath = ImageUploadHelper::store(
@@ -57,6 +58,7 @@ class ProfilSekolahController extends Controller
             filled($validated['path_logo'] ?? null)
                 ? $validated['path_logo']
                 : null,
+            $profil?->path_logo,
         );
 
         $payload = [
@@ -83,7 +85,11 @@ class ProfilSekolahController extends Controller
         ];
 
         if ($profil !== null) {
+            $oldPhoto = $profil->path_foto_kepala_sekolah;
+            $oldLogo = $profil->path_logo;
             $profil->update($payload);
+            ImageUploadHelper::deleteIfLocal($oldPhoto, 'profil-sekolah/kepsek', $fotoKepsekPath);
+            ImageUploadHelper::deleteIfLocal($oldLogo, 'profil-sekolah/logo', $logoPath);
         } else {
             ProfilSekolah::query()->create($payload);
         }

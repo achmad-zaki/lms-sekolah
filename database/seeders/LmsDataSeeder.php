@@ -17,6 +17,10 @@ class LmsDataSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment('local', 'testing')) {
+            throw new \RuntimeException('Data contoh hanya tersedia untuk lingkungan lokal dan pengujian.');
+        }
+
         User::query()->firstOrCreate(
             ['username' => 'admin'],
             [

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import {
     store as storeAbsensi,
     update as updateAbsensi,
-} from '@/actions/App/Http/Controllers/Admin/AbsensiController';
+} from '@/routes/admin/absensi';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Checkbox } from '@/components/ui/checkbox';

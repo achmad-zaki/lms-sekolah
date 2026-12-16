@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -140,7 +139,7 @@ class GuruController extends Controller
                     'nama' => $namaLengkap,
                     'username' => $username,
                     'email' => $email,
-                    'password' => Hash::make($nip ?? 'guru123'),
+                    'password' => Str::random(64),
                     'role' => 'guru',
                     'is_aktif' => $isAktif,
                     'wajib_ganti_password' => true,
@@ -226,7 +225,7 @@ class GuruController extends Controller
                         'nama' => $guru->nama_lengkap,
                         'username' => $guru->nip ?? $this->generateUniqueUsername($email),
                         'email' => $email,
-                        'password' => Hash::make($guru->nip ?? 'guru123'),
+                        'password' => Str::random(64),
                         'role' => 'guru',
                         'is_aktif' => $guru->is_aktif,
                         'wajib_ganti_password' => true,

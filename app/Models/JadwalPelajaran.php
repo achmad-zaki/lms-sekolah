@@ -47,11 +47,12 @@ class JadwalPelajaran extends Model
         return self::query()
             ->where('hari', $hari)
             ->when($ignoreId !== null, fn (Builder $query): Builder => $query->whereKeyNot($ignoreId))
-            ->where('jam_mulai', '<', $endTime)
-            ->where('jam_selesai', '>', $startTime)
+            ->whereTime('jam_mulai', '<', $endTime)
+            ->whereTime('jam_selesai', '>', $startTime)
             ->whereHas('pengajaran', function (Builder $query) use ($pengajaran): void {
-                $query->where('kelas_id', $pengajaran->kelas_id)
-                    ->orWhere('guru_id', $pengajaran->guru_id);
+                $query->whereHas('kelas', fn (Builder $kelas) => $kelas->where('semester_id', $pengajaran->kelas->semester_id))
+                    ->where(fn (Builder $match) => $match->where('kelas_id', $pengajaran->kelas_id)
+                        ->orWhere('guru_id', $pengajaran->guru_id));
             })
             ->exists();
     }

@@ -107,6 +107,11 @@ test('admin tugas CRUD works and blocks deleting task with student submissions',
         'waktu_dinilai' => now(),
     ]);
 
+    $this->patch(route('admin.tugas.update', $tugas), [
+        'nilai_maksimal' => 50, 'is_dipublikasikan' => true,
+    ])->assertSessionHasErrors('nilai_maksimal');
+    expect($tugas->fresh()->nilai_maksimal)->toBe(100);
+
     $this->delete(route('admin.tugas.destroy', $tugas->id))
         ->assertRedirect()
         ->assertSessionHas('error');
@@ -158,6 +163,13 @@ test('admin kuis CRUD works and blocks deleting quiz with attempts', function ()
         'nilai_akhir' => 88.5,
     ]);
 
+    $other = $assignment->replicate();
+    $other->kelas_id = Kelas::query()->whereKeyNot($assignment->kelas_id)->firstOrFail()->id;
+    $other->save();
+    $this->patch(route('admin.kuis.update', $kuis), [
+        'pengajaran_id' => $other->id, 'is_dipublikasikan' => true,
+    ])->assertSessionHasErrors('pengajaran_id');
+    expect($kuis->fresh()->pengajaran_id)->toBe($assignment->id);
     $this->delete(route('admin.kuis.destroy', $kuis->id))
         ->assertRedirect()
         ->assertSessionHas('error');

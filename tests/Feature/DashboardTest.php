@@ -56,7 +56,7 @@ test('dashboard shows database metrics and records for the active semester', fun
             ->where('kpis.active_classes.value', 6)
             ->where('kpis.active_classes.subject_total', 1)
             ->where('kpis.submissions.value', 1)
-            ->where('kpis.paid_tuition.value', 0)
+            ->missing('kpis.paid_tuition')
             ->has('enrollmentChart', 6)
             ->where('enrollmentChart.4.key', '2026-02')
             ->where('enrollmentChart.5.count', 30)
@@ -66,12 +66,12 @@ test('dashboard shows database metrics and records for the active semester', fun
             ->has('latestRegistrations', 6)
             ->where('latestRegistrations.0.id', $students[0]->id)
             ->where('latestRegistrations.0.name', 'Aditya Pratama')
-            ->has('latestPayments', 0)
+            ->missing('latestPayments')
             ->where('quickEntryOptions.classes.0.id', $class->id)
         );
 });
 
-test('dashboard query filters update enrollment range, attendance days, and payment period', function () {
+test('dashboard query filters update enrollment range and attendance days', function () {
     $this->travelTo(now()->setDate(2026, 3, 31)->startOfDay());
     $this->seed(LmsDataSeeder::class);
     $admin = User::query()->where('role', 'admin')->firstOrFail();
@@ -80,7 +80,6 @@ test('dashboard query filters update enrollment range, attendance days, and paym
         'semester' => 'ganjil',
         'enrollment_range' => '12m',
         'attendance_days' => 7,
-        'payment_period' => 'all',
     ]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -88,13 +87,12 @@ test('dashboard query filters update enrollment range, attendance days, and paym
             ->where('filters.semester', 'ganjil')
             ->where('filters.enrollment_range', '12m')
             ->where('filters.attendance_days', 7)
-            ->where('filters.payment_period', 'all')
             ->where('kpis.active_classes.value', 2)
             ->where('kpis.active_students.value', 4)
             ->has('enrollmentChart', 12)
             ->has('attendanceChart.days', 7)
             ->has('latestRegistrations', 4)
             ->has('quickEntryOptions.classes', 0)
-            ->has('latestPayments', 0)
+            ->missing('latestPayments')
         );
 });

@@ -19,6 +19,7 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
      */
     public function update(User $user, array $input): void
     {
+        abort_unless($user->canAccessPortal(), 403);
         Validator::make($input, [
             'nama' => ['required', 'string', 'max:255'],
             'email' => [

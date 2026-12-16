@@ -25,32 +25,19 @@ use App\Http\Controllers\Admin\SemesterController as AdminSemesterController;
 use App\Http\Controllers\Admin\SiswaController as AdminSiswaController;
 use App\Http\Controllers\Admin\TahunAjaranController as AdminTahunAjaranController;
 use App\Http\Controllers\Admin\TugasController as AdminTugasController;
-use App\Http\Controllers\Guru\AbsensiController as GuruAbsensiController;
-use App\Http\Controllers\Guru\DashboardController as GuruDashboardController;
-use App\Http\Controllers\Guru\JadwalPelajaranController as GuruJadwalPelajaranController;
 use App\Http\Controllers\Guru\KuisController as GuruKuisController;
 use App\Http\Controllers\Guru\MateriController as GuruMateriController;
 use App\Http\Controllers\Guru\PengumpulanTugasController as GuruPengumpulanTugasController;
-use App\Http\Controllers\Guru\PengumumanController as GuruPengumumanController;
-use App\Http\Controllers\Guru\PenilaianController as GuruPenilaianController;
-use App\Http\Controllers\Guru\SesiAbsensiController as GuruSesiAbsensiController;
 use App\Http\Controllers\Guru\TugasController as GuruTugasController;
+use App\Http\Controllers\PortalDashboardController;
 use App\Http\Controllers\Publik\BerandaController;
 use App\Http\Controllers\Publik\BeritaController as PublikBeritaController;
 use App\Http\Controllers\Publik\FasilitasController as PublikFasilitasController;
 use App\Http\Controllers\Publik\GaleriController as PublikGaleriController;
 use App\Http\Controllers\Publik\PrestasiController as PublikPrestasiController;
 use App\Http\Controllers\Publik\ProfilSekolahController as PublikProfilSekolahController;
-use App\Http\Controllers\Siswa\AbsensiController as SiswaAbsensiController;
-use App\Http\Controllers\Siswa\DashboardController as SiswaDashboardController;
-use App\Http\Controllers\Siswa\JadwalPelajaranController as SiswaJadwalPelajaranController;
-use App\Http\Controllers\Siswa\KuisController as SiswaKuisController;
-use App\Http\Controllers\Siswa\MateriController as SiswaMateriController;
-use App\Http\Controllers\Siswa\NilaiController as SiswaNilaiController;
 use App\Http\Controllers\Siswa\PengerjaanKuisController as SiswaPengerjaanKuisController;
 use App\Http\Controllers\Siswa\PengumpulanTugasController as SiswaPengumpulanTugasController;
-use App\Http\Controllers\Siswa\PengumumanController as SiswaPengumumanController;
-use App\Http\Controllers\Siswa\TugasController as SiswaTugasController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -64,7 +51,7 @@ Route::get('/', [BerandaController::class, 'index'])->name('home');
 Route::get('/dashboard', function (Request $request): RedirectResponse {
     $user = $request->user();
 
-    if ($user === null || ! $user->is_aktif) {
+    if ($user === null || ! $user->canAccessPortal()) {
         abort(403, 'Akun Anda tidak aktif atau tidak memiliki akses.');
     }
 
@@ -128,34 +115,21 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
 |--------------------------------------------------------------------------
 */
 Route::prefix('guru')->name('guru.')->middleware(['auth', 'role:guru'])->group(function (): void {
-    Route::get('/', [GuruDashboardController::class, 'index'])->name('dashboard');
-
-    Route::resource('jadwal-pelajaran', GuruJadwalPelajaranController::class)->only(['index', 'show']);
-    Route::resource('materi', GuruMateriController::class);
-    Route::resource('tugas', GuruTugasController::class);
-    Route::resource('pengumpulan-tugas', GuruPengumpulanTugasController::class)->only(['index', 'show', 'update']);
-    Route::resource('kuis', GuruKuisController::class);
-    Route::resource('penilaian', GuruPenilaianController::class)->only(['index', 'show', 'update']);
-    Route::resource('sesi-absensi', GuruSesiAbsensiController::class);
-    Route::resource('absensi', GuruAbsensiController::class)->only(['index', 'show', 'update']);
-    Route::resource('pengumuman', GuruPengumumanController::class)->only(['index', 'show']);
+    Route::get('/', [PortalDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/kelas/{pengajaran}', [PortalDashboardController::class, 'show'])->name('kelas.show');
+    Route::post('/kelas/{pengajaran}/tugas', [GuruTugasController::class, 'store'])->name('tugas.store');
+    Route::post('/kelas/{pengajaran}/materi', [GuruMateriController::class, 'store'])->name('materi.store');
+    Route::post('/kelas/{pengajaran}/kuis', [GuruKuisController::class, 'store'])->name('kuis.store');
+    Route::post('/absensi', [AdminAbsensiController::class, 'store'])->name('absensi.store');
+    Route::put('/absensi/{sesiAbsensi}/kehadiran', [AdminAbsensiController::class, 'simpanKehadiran'])->name('absensi.kehadiran');
+    Route::patch('/pengumpulan-tugas/{pengumpulanTugas}', [GuruPengumpulanTugasController::class, 'update'])->name('pengumpulan-tugas.update');
 });
 
-/*
-|--------------------------------------------------------------------------
-| Rute Siswa
-|--------------------------------------------------------------------------
-*/
 Route::prefix('siswa')->name('siswa.')->middleware(['auth', 'role:siswa'])->group(function (): void {
-    Route::get('/', [SiswaDashboardController::class, 'index'])->name('dashboard');
-
-    Route::resource('jadwal-pelajaran', SiswaJadwalPelajaranController::class)->only(['index', 'show']);
-    Route::resource('materi', SiswaMateriController::class)->only(['index', 'show']);
-    Route::resource('tugas', SiswaTugasController::class)->only(['index', 'show']);
-    Route::resource('pengumpulan-tugas', SiswaPengumpulanTugasController::class)->except(['destroy']);
-    Route::resource('kuis', SiswaKuisController::class)->only(['index', 'show']);
-    Route::resource('pengerjaan-kuis', SiswaPengerjaanKuisController::class)->only(['index', 'create', 'store', 'show', 'update']);
-    Route::resource('nilai', SiswaNilaiController::class)->only(['index', 'show']);
-    Route::resource('absensi', SiswaAbsensiController::class)->only(['index', 'show']);
-    Route::resource('pengumuman', SiswaPengumumanController::class)->only(['index', 'show']);
+    Route::get('/', [PortalDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/kelas/{pengajaran}', [PortalDashboardController::class, 'show'])->name('kelas.show');
+    Route::post('/tugas/{tugas}/jawaban', [SiswaPengumpulanTugasController::class, 'store'])->name('pengumpulan-tugas.store');
+    Route::post('/kuis/{kuis}/mulai', [SiswaPengerjaanKuisController::class, 'store'])->name('pengerjaan-kuis.store');
+    Route::get('/pengerjaan-kuis/{pengerjaanKuis}', [SiswaPengerjaanKuisController::class, 'show'])->name('pengerjaan-kuis.show');
+    Route::patch('/pengerjaan-kuis/{pengerjaanKuis}', [SiswaPengerjaanKuisController::class, 'update'])->name('pengerjaan-kuis.update');
 });

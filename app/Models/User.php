@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\SiswaStatus;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -12,6 +14,18 @@ class User extends Authenticatable
     use Notifiable;
 
     protected $table = 'users';
+
+    public function canAccessPortal(): bool
+    {
+        return $this->is_aktif && ! $this->wajib_ganti_password
+            && ($this->role !== 'siswa' || ! $this->siswa()->where('status', '!=', SiswaStatus::Aktif->value)->exists());
+    }
+
+    /** @return Attribute<string|null, string|null> */
+    protected function email(): Attribute
+    {
+        return Attribute::make(set: fn (?string $value): ?string => $value === null ? null : mb_strtolower($value));
+    }
 
     /**
      * @var list<string>

@@ -149,7 +149,13 @@ class TugasController extends Controller
             $updates['izinkan_terlambat'] = $request->boolean('izinkan_terlambat');
         }
 
-        $tugas->update($updates);
+        $tugas->fill($updates);
+        if ($tugas->isDirty(['pengajaran_id', 'nilai_maksimal', 'bobot_nilai']) && $tugas->pengumpulanTugas()->exists()) {
+            $fields = array_intersect(['pengajaran_id', 'nilai_maksimal', 'bobot_nilai'], array_keys($tugas->getDirty()));
+
+            return back()->withErrors(array_fill_keys($fields, 'Penugasan, bobot, dan nilai maksimal sudah terkunci karena siswa sudah mengumpulkan tugas.'));
+        }
+        $tugas->save();
 
         return back()->with('success', "Tugas {$tugas->judul} berhasil diperbarui.");
     }

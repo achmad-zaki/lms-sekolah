@@ -130,11 +130,13 @@ class PrestasiController extends Controller
 
     public function update(UpdatePrestasiRequest $request, Prestasi $prestasi): RedirectResponse
     {
+        $oldPath = $prestasi->path_gambar;
         $validated = $request->validated();
         $imagePath = ImageUploadHelper::store(
             $request->file('gambar'),
             'prestasi',
             filled($validated['path_gambar'] ?? null) ? $validated['path_gambar'] : null,
+            $oldPath,
         );
 
         $prestasi->update([
@@ -149,13 +151,15 @@ class PrestasiController extends Controller
             'is_dipublikasikan' => (bool) $validated['is_dipublikasikan'],
         ]);
 
+        ImageUploadHelper::deleteIfLocal($oldPath, 'prestasi', $imagePath);
+
         return back()->with('success', 'Prestasi berhasil diperbarui.');
     }
 
     public function destroy(Prestasi $prestasi): RedirectResponse
     {
-        ImageUploadHelper::deleteIfLocal($prestasi->path_gambar);
         $prestasi->delete();
+        ImageUploadHelper::deleteIfLocal($prestasi->path_gambar, 'prestasi');
 
         return back()->with('success', 'Prestasi berhasil dihapus.');
     }

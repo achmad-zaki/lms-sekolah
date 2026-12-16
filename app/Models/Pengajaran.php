@@ -2,12 +2,30 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pengajaran extends Model
 {
+    /** @param Builder<Pengajaran> $query */
+    #[Scope]
+    protected function forPortal(Builder $query, User $user): void
+    {
+        $query->where('is_aktif', true)
+            ->whereHas('kelas', fn (Builder $kelas) => $kelas->aktifDiSemesterAktif());
+
+        if ($user->role === 'guru') {
+            $query->whereHas('guru', fn (Builder $guru) => $guru->where('user_id', $user->id)->where('is_aktif', true));
+        } else {
+            $query->whereHas('kelas.kelasSiswa', fn (Builder $membership) => $membership
+                ->where('status', 'aktif')->whereDate('tanggal_masuk', '<=', today())
+                ->whereHas('siswa', fn (Builder $siswa) => $siswa->where('user_id', $user->id)->where('status', 'aktif')));
+        }
+    }
+
     protected $table = 'pengajaran';
 
     /**

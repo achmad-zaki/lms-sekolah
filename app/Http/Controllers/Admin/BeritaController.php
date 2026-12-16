@@ -134,12 +134,14 @@ class BeritaController extends Controller
 
     public function update(UpdateBeritaRequest $request, Berita $berita): RedirectResponse
     {
+        $oldPath = $berita->path_gambar_utama;
         $validated = $request->validated();
         $isPublished = (bool) $validated['is_dipublikasikan'];
         $imagePath = ImageUploadHelper::store(
             $request->file('gambar_utama'),
             'berita',
             filled($validated['path_gambar_utama'] ?? null) ? $validated['path_gambar_utama'] : null,
+            $oldPath,
         );
 
         $berita->update([
@@ -155,13 +157,15 @@ class BeritaController extends Controller
                 : ($isPublished ? ($berita->tanggal_publikasi ?? now()) : null),
         ]);
 
+        ImageUploadHelper::deleteIfLocal($oldPath, 'berita', $imagePath);
+
         return back()->with('success', 'Berita berhasil diperbarui.');
     }
 
     public function destroy(Berita $berita): RedirectResponse
     {
-        ImageUploadHelper::deleteIfLocal($berita->path_gambar_utama);
         $berita->delete();
+        ImageUploadHelper::deleteIfLocal($berita->path_gambar_utama, 'berita');
 
         return back()->with('success', 'Berita berhasil dihapus.');
     }

@@ -4,7 +4,9 @@ namespace App\Http\Requests;
 
 use App\Enums\StatusAbsensi;
 use App\Enums\UserRole;
+use App\Models\Pengajaran;
 use App\Models\SesiAbsensi;
+use App\Models\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,7 +17,13 @@ class SimpanKehadiranRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user !== null && $user->is_aktif && $user->role === UserRole::Admin->value;
+        $session = $this->route('sesiAbsensi');
+
+        return $user instanceof User && $user->canAccessPortal() && (
+            $user->role === UserRole::Admin->value
+            || ($user->role === UserRole::Guru->value && $session instanceof SesiAbsensi
+                && Pengajaran::query()->forPortal($user)->whereKey($session->pengajaran_id)->exists())
+        );
     }
 
     /**
@@ -27,14 +35,17 @@ class SimpanKehadiranRequest extends FormRequest
         $kelasId = $sesiAbsensi instanceof SesiAbsensi
             ? (int) ($sesiAbsensi->pengajaran()->value('kelas_id') ?? 0)
             : 0;
+        $date = $sesiAbsensi instanceof SesiAbsensi ? $sesiAbsensi->tanggal : today();
 
         return [
             'records' => ['required', 'array', 'min:1'],
             'records.*.siswa_id' => [
                 'required',
-                'integer',
-                Rule::exists('kelas_siswa', 'siswa_id')->where(function (Builder $query) use ($kelasId): void {
+                'integer', 'distinct',
+                Rule::exists('kelas_siswa', 'siswa_id')->where(function (Builder $query) use ($kelasId, $date): void {
                     $query->where('kelas_id', $kelasId)
+                        ->whereDate('tanggal_masuk', '<=', $date)
+                        ->whereIn('siswa_id', fn (Builder $q): Builder => $q->select('id')->from('siswa')->where('status', 'aktif'))
                         ->where('status', 'aktif');
                 }),
             ],

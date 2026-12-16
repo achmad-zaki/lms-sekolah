@@ -15,7 +15,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -144,9 +145,9 @@ class SiswaController extends Controller
                     'nama' => $name,
                     'username' => $studentNumber,
                     'email' => $email,
-                    'password' => Hash::make($studentNumber),
+                    'password' => Str::random(64),
                     'role' => 'siswa',
-                    'is_aktif' => true,
+                    'is_aktif' => $status === SiswaStatus::Aktif,
                     'wajib_ganti_password' => true,
                 ]);
             }
@@ -156,8 +157,6 @@ class SiswaController extends Controller
                 'nis' => $studentNumber,
                 'nama_lengkap' => $name,
                 'jenis_kelamin' => $gender,
-                'tempat_lahir' => '-',
-                'tanggal_lahir' => '2008-01-01',
                 'tahun_masuk' => $enrolledAt->year,
                 'status' => $status->value,
             ]);
@@ -166,7 +165,7 @@ class SiswaController extends Controller
                 'kelas_id' => $schoolClassId,
                 'siswa_id' => $siswa->id,
                 'tanggal_masuk' => $enrolledAt->toDateString(),
-                'status' => 'aktif',
+                'status' => $status->enrollmentStatus(),
             ]);
 
             return $siswa;
@@ -178,7 +177,9 @@ class SiswaController extends Controller
     public function update(UpdateStudentRequest $request, Siswa $siswa): RedirectResponse
     {
         DB::transaction(function () use ($request, $siswa): void {
-            $updates = [];
+            $siswa = Siswa::query()->lockForUpdate()->findOrFail($siswa->id);
+            $status = SiswaStatus::from($request->string('status')->toString());
+            $updates = ['status' => $status->value];
 
             if ($request->filled('student_number')) {
                 $updates['nis'] = trim($request->string('student_number')->toString());
@@ -192,46 +193,46 @@ class SiswaController extends Controller
                 $updates['jenis_kelamin'] = $request->string('gender')->toString();
             }
 
-            if ($request->filled('status')) {
-                $updates['status'] = SiswaStatus::from($request->string('status')->toString())->value;
-            }
-
             if ($request->filled('enrolled_at')) {
                 $enrolledAt = CarbonImmutable::parse($request->string('enrolled_at')->toString());
                 $updates['tahun_masuk'] = $enrolledAt->year;
             }
 
-            if ($updates !== []) {
-                $siswa->update($updates);
+            $siswa->update($updates);
+
+            $user = $siswa->user;
+            $account = [
+                'nama' => $siswa->nama_lengkap,
+                'username' => $siswa->nis,
+                'email' => $request->input('email', $user?->email),
+                'is_aktif' => $status === SiswaStatus::Aktif && ($user === null || $user->is_aktif || $siswa->wasChanged('status')),
+            ];
+            if ($user !== null) {
+                $user->update($account);
+            } elseif ($account['email'] !== null) {
+                $user = User::query()->create([
+                    ...$account,
+                    'password' => Str::random(64),
+                    'role' => 'siswa',
+                    'wajib_ganti_password' => true,
+                ]);
+                $siswa->update(['user_id' => $user->id]);
             }
 
-            if ($request->exists('email')) {
-                $email = $request->filled('email') ? trim($request->string('email')->toString()) : null;
-                $user = $siswa->user;
+            $enrollments = $siswa->kelasSiswa()
+                ->whereHas('kelas.semester', fn (Builder $query): Builder => $query->where('is_aktif', true))
+                ->get();
+            if ($enrollments->count() > 1) {
+                if ($status !== SiswaStatus::Aktif && ! $request->hasAny(['school_class_id', 'enrolled_at'])) {
+                    $siswa->kelasSiswa()->whereKey($enrollments->modelKeys())->update(['status' => $status->enrollmentStatus()]);
 
-                if ($user !== null) {
-                    $user->update([
-                        'nama' => $siswa->nama_lengkap,
-                        'username' => $siswa->nis,
-                        'email' => $email,
-                    ]);
-                } elseif ($email !== null) {
-                    $user = User::query()->create([
-                        'nama' => $siswa->nama_lengkap,
-                        'username' => $siswa->nis,
-                        'email' => $email,
-                        'password' => Hash::make($siswa->nis),
-                        'role' => 'siswa',
-                        'is_aktif' => true,
-                        'wajib_ganti_password' => true,
-                    ]);
-                    $siswa->update(['user_id' => $user->id]);
+                    return;
                 }
+                throw ValidationException::withMessages(['school_class_id' => 'Siswa memiliki lebih dari satu kelas pada semester aktif. Periksa keanggotaan kelas.']);
             }
-
-            if ($request->filled('school_class_id') || $request->filled('enrolled_at')) {
-                $enrollment = $siswa->kelasSiswa()->latest('id')->first();
-                $enrollmentData = [];
+            $enrollment = $enrollments->first();
+            if ($enrollment !== null || $request->filled('school_class_id')) {
+                $enrollmentData = ['status' => $status->enrollmentStatus()];
 
                 if ($request->filled('school_class_id')) {
                     $enrollmentData['kelas_id'] = $request->integer('school_class_id');
@@ -248,7 +249,7 @@ class SiswaController extends Controller
                         'kelas_id' => $enrollmentData['kelas_id'],
                         'siswa_id' => $siswa->id,
                         'tanggal_masuk' => $enrollmentData['tanggal_masuk'] ?? now()->toDateString(),
-                        'status' => 'aktif',
+                        'status' => $status->enrollmentStatus(),
                     ]);
                 }
             }

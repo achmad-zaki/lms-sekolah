@@ -30,7 +30,7 @@ class RekapNilaiController extends Controller
             $perPage = 10;
         }
 
-        $averages = $this->computeSummaryAverages($filters['kelas_id'], $filters['pengajaran_id']);
+        $averages = $this->computeSummaryAverages($filters['search'], $filters['kelas_id'], $filters['pengajaran_id']);
         $paginator = $this->buildStudentGradesQuery(
             $filters['search'],
             $filters['kelas_id'],
@@ -75,7 +75,7 @@ class RekapNilaiController extends Controller
     public function export(Request $request): BinaryFileResponse
     {
         $filters = $this->extractFilters($request);
-        $averages = $this->computeSummaryAverages($filters['kelas_id'], $filters['pengajaran_id']);
+        $averages = $this->computeSummaryAverages($filters['search'], $filters['kelas_id'], $filters['pengajaran_id']);
 
         $rows = array_values($this->buildStudentGradesQuery(
             $filters['search'],
@@ -113,7 +113,7 @@ class RekapNilaiController extends Controller
     public function exportPdf(Request $request): HttpResponse
     {
         $filters = $this->extractFilters($request);
-        $averages = $this->computeSummaryAverages($filters['kelas_id'], $filters['pengajaran_id']);
+        $averages = $this->computeSummaryAverages($filters['search'], $filters['kelas_id'], $filters['pengajaran_id']);
 
         $rows = array_values($this->buildStudentGradesQuery(
             $filters['search'],
@@ -164,21 +164,12 @@ class RekapNilaiController extends Controller
     /**
      * @return array{avg_tugas: float|null, avg_kuis: float|null}
      */
-    private function computeSummaryAverages(int $kelasId, int $pengajaranId): array
+    private function computeSummaryAverages(string $search, int $kelasId, int $pengajaranId): array
     {
-        $avgTugasRaw = PengumpulanTugas::query()
-            ->whereNotNull('nilai')
-            ->when($kelasId > 0, fn (Builder $q): Builder => $q->whereHas(
-                'tugas.pengajaran',
-                fn (Builder $nested): Builder => $nested->where('kelas_id', $kelasId),
-            ))
-            ->when($pengajaranId > 0, fn (Builder $q): Builder => $q->whereHas(
-                'tugas',
-                fn (Builder $nested): Builder => $nested->where('pengajaran_id', $pengajaranId),
-            ))
-            ->avg('nilai');
+        $students = Siswa::query()->forReport($search, $kelasId)->select('siswa.id');
+        $avgTugasRaw = $this->taskAverage($kelasId, $pengajaranId)->whereIn('pengumpulan_tugas.siswa_id', $students)->toBase()->first()?->average;
 
-        $avgKuisRaw = PengerjaanKuis::query()
+        $avgKuisRaw = PengerjaanKuis::query()->whereIn('siswa_id', $students)
             ->whereNotNull('nilai_akhir')
             ->when($kelasId > 0, fn (Builder $q): Builder => $q->whereHas(
                 'kuis.pengajaran',
@@ -197,22 +188,31 @@ class RekapNilaiController extends Controller
     }
 
     /**
+     * @param  Builder<PengumpulanTugas>  $query
+     * @return Builder<PengumpulanTugas>
+     */
+    private function gradedTasks(Builder $query, int $kelasId, int $pengajaranId): Builder
+    {
+        return $query->join('tugas', 'tugas.id', '=', 'pengumpulan_tugas.tugas_id')
+            ->whereNotNull('nilai')
+            ->where('tugas.nilai_maksimal', '>', 0)
+            ->when($kelasId > 0, fn (Builder $q): Builder => $q->whereIn('tugas.pengajaran_id',
+                Pengajaran::query()->select('id')->where('kelas_id', $kelasId)))
+            ->when($pengajaranId > 0, fn (Builder $q): Builder => $q->where('tugas.pengajaran_id', $pengajaranId));
+    }
+
+    /** @return Builder<PengumpulanTugas> */
+    private function taskAverage(int $kelasId, int $pengajaranId): Builder
+    {
+        return $this->gradedTasks(PengumpulanTugas::query(), $kelasId, $pengajaranId)
+            ->selectRaw('SUM(100.0 * nilai * tugas.bobot_nilai / tugas.nilai_maksimal) / NULLIF(SUM(tugas.bobot_nilai), 0) AS average');
+    }
+
+    /**
      * @return Builder<Siswa>
      */
     private function buildStudentGradesQuery(string $search, int $kelasId, int $pengajaranId): Builder
     {
-        $applyTugasScope = function (Builder $query) use ($kelasId, $pengajaranId): void {
-            $query->whereNotNull('nilai')
-                ->when($kelasId > 0, fn (Builder $q): Builder => $q->whereHas(
-                    'tugas.pengajaran',
-                    fn (Builder $nested): Builder => $nested->where('kelas_id', $kelasId),
-                ))
-                ->when($pengajaranId > 0, fn (Builder $q): Builder => $q->whereHas(
-                    'tugas',
-                    fn (Builder $nested): Builder => $nested->where('pengajaran_id', $pengajaranId),
-                ));
-        };
-
         $applyKuisScope = function (Builder $query) use ($kelasId, $pengajaranId): void {
             $query->whereNotNull('nilai_akhir')
                 ->when($kelasId > 0, fn (Builder $q): Builder => $q->whereHas(
@@ -226,27 +226,18 @@ class RekapNilaiController extends Controller
         };
 
         return Siswa::query()
-            ->with(['kelasSiswa' => fn ($q) => $q->where('status', 'aktif')->with('kelas')])
+            ->with(['kelasSiswa' => fn ($q) => $q->where('status', 'aktif')
+                ->when($kelasId > 0, fn ($membership) => $membership->where('kelas_id', $kelasId))
+                ->orderByDesc('tanggal_masuk')->orderByDesc('id')->with('kelas')])
             ->withCount([
-                'pengumpulanTugas as tugas_count' => $applyTugasScope,
+                'pengumpulanTugas as tugas_count' => fn (Builder $q): Builder => $this->gradedTasks($q, $kelasId, $pengajaranId),
                 'pengerjaanKuis as kuis_count' => $applyKuisScope,
             ])
-            ->withAvg([
-                'pengumpulanTugas as tugas_avg' => $applyTugasScope,
-            ], 'nilai')
+            ->selectSub($this->taskAverage($kelasId, $pengajaranId)->whereColumn('pengumpulan_tugas.siswa_id', 'siswa.id'), 'tugas_avg')
             ->withAvg([
                 'pengerjaanKuis as kuis_avg' => $applyKuisScope,
             ], 'nilai_akhir')
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $nested) use ($search): void {
-                    $nested->where('nama_lengkap', 'like', "%{$search}%")
-                        ->orWhere('nis', 'like', "%{$search}%");
-                });
-            })
-            ->when($kelasId > 0, fn (Builder $query): Builder => $query->whereHas(
-                'kelasSiswa',
-                fn (Builder $q): Builder => $q->where('kelas_id', $kelasId)->where('status', 'aktif'),
-            ))
+            ->forReport($search, $kelasId)
             ->orderBy('nama_lengkap');
     }
 
@@ -275,7 +266,7 @@ class RekapNilaiController extends Controller
         $totalCount = $tugasCount + $kuisCount;
         $overall = null;
         if ($totalCount > 0) {
-            $weightedSum = ($tugasAvg ?? 0.0) * $tugasCount + ($kuisAvg ?? 0.0) * $kuisCount;
+            $weightedSum = (float) $rawTugasAvg * $tugasCount + (float) $rawKuisAvg * $kuisCount;
             $overall = round($weightedSum / $totalCount, 1);
         }
 

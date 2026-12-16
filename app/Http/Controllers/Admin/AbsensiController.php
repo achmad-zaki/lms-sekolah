@@ -146,7 +146,9 @@ class AbsensiController extends Controller
         $students = KelasSiswa::query()
             ->with('siswa')
             ->where('kelas_id', $kelasId)
+            ->whereDate('tanggal_masuk', '<=', $sesiAbsensi->tanggal)
             ->where('status', 'aktif')
+            ->whereHas('siswa', fn (Builder $query): Builder => $query->where('status', 'aktif'))
             ->get()
             ->sortBy(fn (KelasSiswa $ks): string => $ks->siswa->nama_lengkap ?? '')
             ->values()
@@ -195,6 +197,9 @@ class AbsensiController extends Controller
     {
         $validated = $request->validated();
 
+        if ((int) $validated['pengajaran_id'] !== $sesiAbsensi->pengajaran_id && $sesiAbsensi->absensi()->exists()) {
+            return back()->withErrors(['pengajaran_id' => 'Sesi yang sudah memiliki catatan kehadiran tidak dapat dipindahkan.']);
+        }
         $sesiAbsensi->update([
             'pengajaran_id' => $validated['pengajaran_id'],
             'tanggal' => $validated['tanggal'],

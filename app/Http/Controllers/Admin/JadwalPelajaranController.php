@@ -14,6 +14,8 @@ use App\Models\Pengajaran;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -151,30 +153,39 @@ class JadwalPelajaranController extends Controller
 
     public function store(StoreJadwalPelajaranRequest $request): RedirectResponse
     {
-        JadwalPelajaran::query()->create([
-            'pengajaran_id' => $request->integer('pengajaran_id'),
-            'hari' => HariPelajaran::from($request->string('hari')->toString())->value,
-            'jam_mulai' => $request->string('jam_mulai')->toString(),
-            'jam_selesai' => $request->string('jam_selesai')->toString(),
-            'ruangan' => $request->filled('ruangan') ? trim($request->string('ruangan')->toString()) : null,
-        ]);
+        $this->saveSchedule($request, new JadwalPelajaran);
 
         return back()->with('success', 'Jadwal pelajaran berhasil disimpan.');
     }
 
     public function update(UpdateJadwalPelajaranRequest $request, JadwalPelajaran $jadwalPelajaran): RedirectResponse
     {
-        $ruangan = trim($request->string('ruangan')->toString());
-
-        $jadwalPelajaran->update([
-            'pengajaran_id' => $request->integer('pengajaran_id'),
-            'hari' => HariPelajaran::from($request->string('hari')->toString())->value,
-            'jam_mulai' => $request->string('jam_mulai')->toString(),
-            'jam_selesai' => $request->string('jam_selesai')->toString(),
-            'ruangan' => $ruangan === '' ? null : $ruangan,
-        ]);
+        $this->saveSchedule($request, $jadwalPelajaran);
 
         return back()->with('success', 'Jadwal pelajaran berhasil diperbarui.');
+    }
+
+    private function saveSchedule(Request $request, JadwalPelajaran $schedule): void
+    {
+        $assignmentId = $request->integer('pengajaran_id');
+        $semesterId = Pengajaran::query()->with('kelas')->findOrFail($assignmentId)->kelas->semester_id;
+        $day = HariPelajaran::from($request->string('hari')->toString())->value;
+        $start = $request->string('jam_mulai')->toString();
+        $end = $request->string('jam_selesai')->toString();
+
+        DB::transaction(function () use ($request, $schedule, $assignmentId, $semesterId, $day, $start, $end): void {
+            DB::table('semester')->where('id', $semesterId)->update(['id' => DB::raw('id')]);
+            if (JadwalPelajaran::hasScheduleConflict($assignmentId, $day, $start, $end, $schedule->id)) {
+                throw ValidationException::withMessages(['jam_mulai' => 'Jadwal bentrok dengan jadwal kelas atau guru pada hari dan jam tersebut.']);
+            }
+            $schedule->fill([
+                'pengajaran_id' => $assignmentId,
+                'hari' => $day,
+                'jam_mulai' => $start.':00',
+                'jam_selesai' => $end.':00',
+                'ruangan' => $request->input('ruangan'),
+            ])->save();
+        }, 3);
     }
 
     public function destroy(JadwalPelajaran $jadwalPelajaran): RedirectResponse

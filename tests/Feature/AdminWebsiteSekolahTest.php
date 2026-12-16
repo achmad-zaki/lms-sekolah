@@ -7,9 +7,11 @@ use App\Models\Galeri;
 use App\Models\Prestasi;
 use App\Models\ProfilSekolah;
 use App\Models\User;
+use App\Support\ImageUploadHelper;
 use Database\Seeders\LmsDataSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('admin profil sekolah view and update work', function () {
@@ -233,6 +235,24 @@ test('admin can upload images across website sekolah modules', function () {
     Storage::disk('public')->assertExists(str_replace('/storage/', '', $galeri->path_file));
 
     $storedGalleryPath = str_replace('/storage/', '', $galeri->path_file);
+    $failedUpload = Mockery::mock(UploadedFile::fake()->image('gagal.jpg'))->makePartial();
+    $failedUpload->shouldReceive('store')->andReturn(false);
+    expect(fn () => ImageUploadHelper::store($failedUpload, 'galeri', $galeri->path_file, $galeri->path_file))
+        ->toThrow(ValidationException::class);
+    Storage::disk('public')->assertExists($storedGalleryPath);
+    $this->patch(route('admin.galeri.update', $galeri), [
+        'judul' => 'Galeri baru', 'path_file' => $berita->path_gambar_utama,
+        'urutan' => 1, 'is_dipublikasikan' => true,
+    ])->assertSessionHasErrors('file');
+    Storage::disk('public')->assertExists($storedGalleryPath);
+    $this->patch(route('admin.galeri.update', $galeri), [
+        'judul' => 'Galeri baru', 'path_file' => $berita->path_gambar_utama,
+        'file' => UploadedFile::fake()->image('baru.jpg'), 'urutan' => 1, 'is_dipublikasikan' => true,
+    ])->assertSessionHas('success');
+    Storage::disk('public')->assertExists(str_replace('/storage/', '', $berita->path_gambar_utama));
+    Storage::disk('public')->assertMissing($storedGalleryPath);
+    $storedGalleryPath = str_replace('/storage/', '', $galeri->fresh()->path_file);
+    Storage::disk('public')->assertExists($storedGalleryPath);
     $this->delete(route('admin.galeri.destroy', $galeri->id))->assertRedirect();
     Storage::disk('public')->assertMissing($storedGalleryPath);
 });

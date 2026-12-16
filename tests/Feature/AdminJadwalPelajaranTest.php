@@ -132,4 +132,22 @@ test('admin jadwal pelajaran rejects invalid time range and overlapping schedule
         'jam_mulai' => '08:30',
         'jam_selesai' => '10:00',
     ])->assertSessionHasErrors('jam_mulai');
+
+    $this->post(route('admin.jadwal-pelajaran.store'), [
+        'pengajaran_id' => $assignmentSameClass->id,
+        'hari' => HariPelajaran::Senin->value,
+        'jam_mulai' => '07:00',
+        'jam_selesai' => '07:30',
+    ])->assertSessionHas('success');
+
+    $oldClass = Kelas::query()->whereHas('semester', fn ($q) => $q->where('is_aktif', false))->firstOrFail();
+    $oldAssignment = $assignmentSameTeacher->replicate();
+    $oldAssignment->kelas_id = $oldClass->id;
+    $oldAssignment->save();
+    $this->post(route('admin.jadwal-pelajaran.store'), [
+        'pengajaran_id' => $oldAssignment->id,
+        'hari' => HariPelajaran::Senin->value,
+        'jam_mulai' => '08:30',
+        'jam_selesai' => '10:00',
+    ])->assertSessionHas('success');
 });

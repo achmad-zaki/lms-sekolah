@@ -187,20 +187,27 @@ class PengajaranController extends Controller
             $updates['kkm'] = $request->filled('kkm') ? $request->integer('kkm') : null;
         }
 
-        $pengajaran->update($updates);
+        $pengajaran->fill($updates);
+        if ($pengajaran->isDirty(['kelas_id', 'mata_pelajaran_id', 'guru_id']) && $this->hasDependencies($pengajaran)) {
+            return back()->withErrors(['kelas_id' => 'Buat penugasan baru. Penugasan ini sudah digunakan.']);
+        }
+        $pengajaran->save();
 
         return back()->with('success', 'Data penugasan mengajar berhasil diperbarui.');
     }
 
-    public function destroy(Pengajaran $pengajaran): RedirectResponse
+    private function hasDependencies(Pengajaran $pengajaran): bool
     {
-        $hasDependencies = $pengajaran->jadwalPelajaran()->exists()
+        return $pengajaran->jadwalPelajaran()->exists()
             || $pengajaran->materi()->exists()
             || $pengajaran->tugas()->exists()
             || $pengajaran->sesiAbsensi()->exists()
             || $pengajaran->kuis()->exists();
+    }
 
-        if ($hasDependencies) {
+    public function destroy(Pengajaran $pengajaran): RedirectResponse
+    {
+        if ($this->hasDependencies($pengajaran)) {
             return back()->with('error', 'Penugasan mengajar sudah memiliki jadwal, materi, tugas, absensi, atau kuis dan tidak dapat dihapus.');
         }
 

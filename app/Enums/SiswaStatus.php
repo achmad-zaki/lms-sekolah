@@ -9,6 +9,15 @@ enum SiswaStatus: string
     case Pindah = 'pindah';
     case Nonaktif = 'nonaktif';
 
+    public function enrollmentStatus(): string
+    {
+        return match ($this) {
+            self::Aktif => 'aktif',
+            self::Pindah => 'pindah',
+            self::Lulus, self::Nonaktif => 'keluar',
+        };
+    }
+
     public function label(): string
     {
         return match ($this) {

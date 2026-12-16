@@ -204,7 +204,11 @@ class KelasController extends Controller
             $updates['kapasitas'] = $request->integer('kapasitas');
         }
 
-        $kelas->update($updates);
+        $kelas->fill($updates);
+        if ($kelas->isDirty(['semester_id', 'tahun_ajaran_id']) && ($kelas->kelasSiswa()->exists() || $kelas->pengajaran()->exists())) {
+            return back()->withErrors(['semester_id' => 'Kelas yang sudah digunakan tidak dapat dipindahkan ke semester lain.']);
+        }
+        $kelas->save();
 
         return back()->with('success', "Kelas {$kelas->nama_kelas} berhasil diperbarui.");
     }

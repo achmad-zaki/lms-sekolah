@@ -116,9 +116,11 @@ class GaleriController extends Controller
         $filePath = ImageUploadHelper::store(
             $request->file('file'),
             'galeri',
-            $validated['path_file'] ?? $galeri->path_file,
+            $validated['path_file'] ?? null,
+            $galeri->path_file,
         );
 
+        $oldPath = $galeri->path_file;
         $galeri->update([
             'judul' => $validated['judul'],
             'kategori' => filled($validated['kategori'] ?? null) ? $validated['kategori'] : null,
@@ -129,13 +131,15 @@ class GaleriController extends Controller
             'urutan' => (int) $validated['urutan'],
         ]);
 
+        ImageUploadHelper::deleteIfLocal($oldPath, 'galeri', $filePath);
+
         return back()->with('success', 'Item galeri berhasil diperbarui.');
     }
 
     public function destroy(Galeri $galeri): RedirectResponse
     {
-        ImageUploadHelper::deleteIfLocal($galeri->path_file);
         $galeri->delete();
+        ImageUploadHelper::deleteIfLocal($galeri->path_file, 'galeri');
 
         return back()->with('success', 'Item galeri berhasil dihapus.');
     }

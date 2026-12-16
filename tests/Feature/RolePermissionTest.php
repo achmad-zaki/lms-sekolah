@@ -4,6 +4,7 @@ use App\Enums\UserRole;
 use App\Models\User;
 use Database\Seeders\LmsDataSeeder;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
 
 function createRoleUser(UserRole $role, bool $active = true): User
 {
@@ -43,7 +44,8 @@ test('guru is redirected from dashboard to guru dashboard and is forbidden from 
     $this->actingAs($guru);
 
     $this->get(route('dashboard'))->assertRedirect(route('guru.dashboard'));
-    $this->get(route('guru.dashboard'))->assertOk();
+    $this->get(route('guru.dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->component('portal/index')->where('role', 'guru')->has('classes', 0));
 
     $this->get(route('admin.dashboard'))->assertForbidden();
     $this->get(route('admin.siswa.index'))->assertForbidden();
@@ -60,7 +62,8 @@ test('siswa is redirected from dashboard to siswa dashboard and is forbidden fro
     $this->actingAs($siswa);
 
     $this->get(route('dashboard'))->assertRedirect(route('siswa.dashboard'));
-    $this->get(route('siswa.dashboard'))->assertOk();
+    $this->get(route('siswa.dashboard'))->assertInertia(fn (Assert $page) => $page
+        ->component('portal/index')->where('role', 'siswa')->has('classes', 0));
 
     $this->get(route('admin.siswa.index'))->assertForbidden();
     $this->post(route('admin.siswa.store'), [])->assertForbidden();

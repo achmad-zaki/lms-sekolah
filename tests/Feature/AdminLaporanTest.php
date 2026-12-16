@@ -59,6 +59,9 @@ test('admin rekap absensi renders aggregated attendance per student', function (
             ->where('summary.hadir_total', 1)
             ->has('rows')
         );
+    $this->get(route('admin.rekap-absensi.index', ['kelas_id' => $kelas->id, 'search' => 'Tidak ada siswa ini']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.total_records', 0)->where('summary.hadir_total', 0)->has('rows', 0));
 });
 
 test('admin rekap nilai renders aggregated task and quiz grades per student', function () {
@@ -118,14 +121,25 @@ test('admin rekap nilai renders aggregated task and quiz grades per student', fu
         'nilai_akhir' => 92,
     ]);
 
-    $this->get(route('admin.rekap-nilai.index', ['kelas_id' => $kelas->id]))
+    $second = $pengajaran->tugas()->create([
+        'judul' => 'Tugas 2', 'nilai_maksimal' => 50, 'bobot_nilai' => 80, 'batas_pengumpulan' => now(),
+    ]);
+    $second->pengumpulanTugas()->create([
+        'siswa_id' => $enrolled->siswa_id, 'nilai' => 50, 'waktu_pengumpulan' => now(), 'status' => 'dinilai',
+    ]);
+    $this->get(route('admin.rekap-nilai.index', ['kelas_id' => $kelas->id, 'search' => $enrolled->siswa->nis]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('reports/grades')
-            ->where('summary.avg_tugas', 88)
+            ->where('summary.avg_tugas', 97.6)
+            ->where('rows.0.rata_tugas', 97.6)
+            ->where('rows.0.rata_keseluruhan', 95.7)
             ->where('summary.avg_kuis', 92)
             ->has('rows')
         );
+    $this->get(route('admin.rekap-nilai.index', ['kelas_id' => $kelas->id, 'search' => 'Tidak ada siswa ini']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('summary.avg_tugas', null)->where('summary.avg_kuis', null)->has('rows', 0));
 });
 
 test('non admin cannot access admin laporan routes', function () {

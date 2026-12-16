@@ -1,6 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
 import {
     CO_CURRICULAR_ACTIVITIES,
     CURRICULUM_ITEMS,
@@ -39,11 +38,11 @@ import { index as studentsIndex } from '@/routes/admin/siswa';
 interface LandingStats {
     active_students: number;
     active_classes: number;
-    qualified_teachers: number;
-    extracurricular_clubs: number;
+    active_teachers: number;
 }
 
 interface LandingPageProps {
+    contact: { email: string | null; telepon: string | null } | null;
     stats: LandingStats;
 }
 
@@ -79,13 +78,8 @@ function ActivityIcon({ name }: { name: ActivityItem['icon'] }) {
     }
 }
 
-export default function Landing({ stats }: LandingPageProps) {
+export default function Landing({ stats, contact }: LandingPageProps) {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const [inquiryName, setInquiryName] = useState('');
-    const [inquiryContact, setInquiryContact] = useState('');
-    const [inquiryGrade, setInquiryGrade] = useState('Kelas X');
-    const [inquiryError, setInquiryError] = useState<string | null>(null);
-    const [inquirySubmitted, setInquirySubmitted] = useState(false);
 
     const mobileTriggerRef = useRef<HTMLButtonElement>(null);
     const drawerCloseRef = useRef<HTMLButtonElement>(null);
@@ -114,41 +108,9 @@ export default function Landing({ stats }: LandingPageProps) {
         mobileTriggerRef.current?.focus();
     };
 
-    const handleInquirySubmit = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        const trimmedName = inquiryName.trim();
-        const trimmedContact = inquiryContact.trim();
-
-        if (trimmedName.length < 2) {
-            setInquiryError(
-                'Masukkan nama lengkap orang tua atau calon siswa.',
-            );
-            return;
-        }
-
-        if (trimmedContact.length < 5) {
-            setInquiryError(
-                'Masukkan alamat email atau nomor WhatsApp yang aktif.',
-            );
-            return;
-        }
-
-        setInquiryError(null);
-        setInquirySubmitted(true);
-    };
-
-    const resetInquiryForm = () => {
-        setInquiryName('');
-        setInquiryContact('');
-        setInquiryGrade('Kelas X');
-        setInquiryError(null);
-        setInquirySubmitted(false);
-    };
-
     const statItems = [
         {
-            label: 'Siswa Aktif Semester Genap',
+            label: 'Siswa Aktif Semester Ini',
             value: formatNumber(stats.active_students),
             note: 'Terdaftar di sistem LMS',
         },
@@ -158,14 +120,9 @@ export default function Landing({ stats }: LandingPageProps) {
             note: 'Kelas X, XI, dan XII IPA/IPS',
         },
         {
-            label: 'Guru & Tenaga Pendidik',
-            value: `${formatNumber(stats.qualified_teachers)}+`,
-            note: 'Pendidik tersertifikasi',
-        },
-        {
-            label: 'Klub & Ekstrakurikuler',
-            value: formatNumber(stats.extracurricular_clubs),
-            note: 'Olahraga, sains, seni & pers',
+            label: 'Guru Aktif',
+            value: formatNumber(stats.active_teachers),
+            note: 'Terdaftar di sistem LMS',
         },
     ];
 
@@ -303,7 +260,7 @@ export default function Landing({ stats }: LandingPageProps) {
                                 <ArrowRightIcon className="size-4" />
                             </Link>
                             <p className="text-xs text-ink-muted">
-                                {SCHOOL_PROFILE.phone} · {SCHOOL_PROFILE.hours}
+                                {contact?.telepon} {SCHOOL_PROFILE.hours}
                             </p>
                         </div>
                     </div>
@@ -409,8 +366,8 @@ export default function Landing({ stats }: LandingPageProps) {
                             <p className="mt-4 text-base leading-relaxed text-ink-muted">
                                 Kami memadukan pengajaran tatap muka dengan
                                 Portal LMS Sekolah sehingga kehadiran harian,
-                                pengumpulan tugas, dan administrasi SPP tersaji
-                                transparan bagi guru maupun orang tua.
+                                dan pengumpulan tugas tersaji transparan bagi
+                                guru maupun orang tua.
                             </p>
 
                             <div className="mt-7 flex flex-wrap items-center gap-4">
@@ -493,7 +450,7 @@ export default function Landing({ stats }: LandingPageProps) {
                             </Link>
                         </div>
 
-                        <dl className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <dl className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
                             {statItems.map((item) => (
                                 <div
                                     key={item.label}
@@ -695,10 +652,9 @@ export default function Landing({ stats }: LandingPageProps) {
                                     Kunjungan Sekolah?
                                 </h2>
                                 <p className="mt-4 text-base leading-relaxed text-ink-muted">
-                                    Tinggalkan kontak Anda untuk menerima brosur
-                                    biaya pendidikan, jadwal observasi siswa,
-                                    dan alur pendaftaran{' '}
-                                    {SCHOOL_PROFILE.academicYear}.
+                                    Hubungi sekolah untuk menanyakan biaya
+                                    pendidikan, jadwal kunjungan, dan alur
+                                    pendaftaran {SCHOOL_PROFILE.academicYear}.
                                 </p>
 
                                 <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -714,147 +670,24 @@ export default function Landing({ stats }: LandingPageProps) {
 
                             <div className="lg:col-span-6">
                                 <div className="rounded-2xl border border-border-subtle bg-card p-6">
-                                    {inquirySubmitted ? (
-                                        <div
-                                            role="status"
-                                            className="flex flex-col gap-3"
+                                    {contact?.email && (
+                                        <a
+                                            className="block py-3 break-all text-brand underline"
+                                            href={`mailto:${contact.email}?subject=Informasi%20PPDB`}
                                         >
-                                            <div className="flex items-center gap-2 text-brand">
-                                                <CheckCircleIcon className="size-5 shrink-0" />
-                                                <h3 className="text-base font-bold text-ink">
-                                                    Permintaan Informasi
-                                                    Tercatat
-                                                </h3>
-                                            </div>
-                                            <p className="text-sm leading-relaxed text-ink-muted">
-                                                Terima kasih,{' '}
-                                                <span className="font-semibold text-ink">
-                                                    {inquiryName.trim()}
-                                                </span>
-                                                . Brosur PPDB untuk pilihan{' '}
-                                                <span className="font-semibold text-ink">
-                                                    {inquiryGrade}
-                                                </span>{' '}
-                                                akan dikirimkan ke{' '}
-                                                <span className="font-semibold text-ink">
-                                                    {inquiryContact.trim()}
-                                                </span>{' '}
-                                                pada jam layanan tata usaha.
-                                            </p>
-                                            <div>
-                                                <button
-                                                    type="button"
-                                                    onClick={resetInquiryForm}
-                                                    className="inline-flex min-h-11 items-center rounded-xl border border-border-subtle bg-shell px-4 py-2 text-sm font-semibold text-ink hover:bg-canvas"
-                                                >
-                                                    Kirim Permintaan Lain
-                                                </button>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <form
-                                            onSubmit={handleInquirySubmit}
-                                            noValidate
-                                            className="flex flex-col gap-4"
+                                            Kirim email ke {contact.email}
+                                        </a>
+                                    )}
+                                    {contact?.telepon && (
+                                        <a
+                                            className="block py-3 text-brand underline"
+                                            href={`tel:${contact.telepon.replace(/[^\d+]/g, '')}`}
                                         >
-                                            <h3 className="text-base font-bold text-ink">
-                                                Minta Brosur &amp; Jadwal PPDB
-                                            </h3>
-
-                                            <div>
-                                                <label
-                                                    htmlFor="inquiry-name"
-                                                    className="block text-sm font-medium text-ink"
-                                                >
-                                                    Nama Orang Tua / Calon Siswa
-                                                </label>
-                                                <input
-                                                    id="inquiry-name"
-                                                    type="text"
-                                                    value={inquiryName}
-                                                    onChange={(event) =>
-                                                        setInquiryName(
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                    placeholder="Contoh: Budi Santoso"
-                                                    className="mt-1.5 min-h-11 w-full rounded-xl border border-border-control bg-card px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted/70"
-                                                />
-                                            </div>
-
-                                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                                <div>
-                                                    <label
-                                                        htmlFor="inquiry-contact"
-                                                        className="block text-sm font-medium text-ink"
-                                                    >
-                                                        Email atau WhatsApp
-                                                    </label>
-                                                    <input
-                                                        id="inquiry-contact"
-                                                        type="text"
-                                                        value={inquiryContact}
-                                                        onChange={(event) =>
-                                                            setInquiryContact(
-                                                                event.target
-                                                                    .value,
-                                                            )
-                                                        }
-                                                        placeholder="0812-xxxx atau email"
-                                                        className="mt-1.5 min-h-11 w-full rounded-xl border border-border-control bg-card px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted/70"
-                                                    />
-                                                </div>
-
-                                                <div>
-                                                    <label
-                                                        htmlFor="inquiry-grade"
-                                                        className="block text-sm font-medium text-ink"
-                                                    >
-                                                        Jenjang Tujuan
-                                                    </label>
-                                                    <select
-                                                        id="inquiry-grade"
-                                                        value={inquiryGrade}
-                                                        onChange={(event) =>
-                                                            setInquiryGrade(
-                                                                event.target
-                                                                    .value,
-                                                            )
-                                                        }
-                                                        className="mt-1.5 min-h-11 w-full rounded-xl border border-border-control bg-card px-3.5 py-2 text-sm text-ink"
-                                                    >
-                                                        <option value="Kelas X">
-                                                            Kelas X (Siswa Baru)
-                                                        </option>
-                                                        <option value="Kelas XI">
-                                                            Kelas XI (Pindahan)
-                                                        </option>
-                                                        <option value="Kelas XII">
-                                                            Kelas XII (Pindahan)
-                                                        </option>
-                                                    </select>
-                                                </div>
-                                            </div>
-
-                                            {inquiryError && (
-                                                <p
-                                                    role="alert"
-                                                    className="rounded-lg bg-danger-soft px-3 py-2 text-xs font-semibold text-danger"
-                                                >
-                                                    {inquiryError}
-                                                </p>
-                                            )}
-
-                                            <button
-                                                type="submit"
-                                                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand-hover"
-                                            >
-                                                <span>
-                                                    Kirim Permintaan Informasi
-                                                </span>
-                                                <ArrowRightIcon className="size-4" />
-                                            </button>
-                                        </form>
+                                            Telepon {contact.telepon}
+                                        </a>
+                                    )}
+                                    {!contact?.email && !contact?.telepon && (
+                                        <p>Kontak PPDB belum tersedia.</p>
                                     )}
                                 </div>
                             </div>
@@ -939,14 +772,6 @@ export default function Landing({ stats }: LandingPageProps) {
                                         Kelas &amp; Materi
                                     </Link>
                                 </li>
-                                <li>
-                                    <Link
-                                        href={dashboard.url()}
-                                        className="inline-flex min-h-8 items-center text-white/85 transition-colors hover:text-white"
-                                    >
-                                        Pembayaran SPP
-                                    </Link>
-                                </li>
                             </ul>
                         </div>
 
@@ -959,14 +784,18 @@ export default function Landing({ stats }: LandingPageProps) {
                                     <MapPinIcon className="mt-0.5 size-4 shrink-0 text-brand-soft" />
                                     <span>{SCHOOL_PROFILE.address}</span>
                                 </li>
-                                <li className="flex items-center gap-2.5">
-                                    <PhoneIcon className="size-4 shrink-0 text-brand-soft" />
-                                    <span>{SCHOOL_PROFILE.phone}</span>
-                                </li>
-                                <li className="flex items-center gap-2.5">
-                                    <MailIcon className="size-4 shrink-0 text-brand-soft" />
-                                    <span>{SCHOOL_PROFILE.email}</span>
-                                </li>
+                                {contact?.telepon && (
+                                    <li className="flex items-center gap-2.5">
+                                        <PhoneIcon className="size-4 shrink-0 text-brand-soft" />
+                                        <span>{contact.telepon}</span>
+                                    </li>
+                                )}
+                                {contact?.email && (
+                                    <li className="flex items-center gap-2.5">
+                                        <MailIcon className="size-4 shrink-0 text-brand-soft" />
+                                        <span>{contact.email}</span>
+                                    </li>
+                                )}
                                 <li className="flex items-center gap-2.5">
                                     <ClockIcon className="size-4 shrink-0 text-brand-soft" />
                                     <span>{SCHOOL_PROFILE.hours}</span>

@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Publik;
 
-use App\Enums\StudentStatus;
+use App\Enums\SiswaStatus;
 use App\Http\Controllers\Controller;
-use App\Support\HardcodedLmsData;
+use App\Models\Guru;
+use App\Models\Kelas;
+use App\Models\KelasSiswa;
+use App\Models\ProfilSekolah;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -12,24 +15,20 @@ class BerandaController extends Controller
 {
     public function index(): Response
     {
-        $classes = array_values(array_filter(
-            HardcodedLmsData::classes(),
-            fn (array $class): bool => $class['semester'] === 'genap' && $class['is_active'],
-        ));
-        $classIds = array_column($classes, 'id');
-
-        $activeStudentsCount = count(array_filter(
-            HardcodedLmsData::students(),
-            fn (array $student): bool => $student['status'] === StudentStatus::Active
-                && in_array($student['school_class_id'], $classIds, true),
-        ));
+        $classes = Kelas::query()->aktifDiSemesterAktif();
+        $activeStudentsCount = KelasSiswa::query()
+            ->whereIn('kelas_id', (clone $classes)->select('id'))
+            ->where('status', 'aktif')
+            ->whereDate('tanggal_masuk', '<=', today())
+            ->whereHas('siswa', fn ($query) => $query->where('status', SiswaStatus::Aktif))
+            ->distinct()->count('siswa_id');
 
         return Inertia::render('landing', [
+            'contact' => ProfilSekolah::query()->first(['email', 'telepon'])?->only(['email', 'telepon']),
             'stats' => [
                 'active_students' => $activeStudentsCount,
-                'active_classes' => count($classes),
-                'qualified_teachers' => 42,
-                'extracurricular_clubs' => 18,
+                'active_classes' => $classes->count(),
+                'active_teachers' => Guru::query()->where('is_aktif', true)->count(),
             ],
         ]);
     }

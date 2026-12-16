@@ -30,7 +30,7 @@ class RekapAbsensiController extends Controller
             $perPage = 10;
         }
 
-        $summary = $this->computeSummary($filters['kelas_id'], $filters['pengajaran_id']);
+        $summary = $this->computeSummary($filters['search'], $filters['kelas_id'], $filters['pengajaran_id']);
         $paginator = $this->buildStudentAttendanceQuery(
             $filters['search'],
             $filters['kelas_id'],
@@ -70,7 +70,7 @@ class RekapAbsensiController extends Controller
     public function export(Request $request): BinaryFileResponse
     {
         $filters = $this->extractFilters($request);
-        $summary = $this->computeSummary($filters['kelas_id'], $filters['pengajaran_id']);
+        $summary = $this->computeSummary($filters['search'], $filters['kelas_id'], $filters['pengajaran_id']);
 
         $rows = array_values($this->buildStudentAttendanceQuery(
             $filters['search'],
@@ -109,7 +109,7 @@ class RekapAbsensiController extends Controller
     public function exportPdf(Request $request): HttpResponse
     {
         $filters = $this->extractFilters($request);
-        $summary = $this->computeSummary($filters['kelas_id'], $filters['pengajaran_id']);
+        $summary = $this->computeSummary($filters['search'], $filters['kelas_id'], $filters['pengajaran_id']);
 
         $rows = array_values($this->buildStudentAttendanceQuery(
             $filters['search'],
@@ -160,9 +160,10 @@ class RekapAbsensiController extends Controller
     /**
      * @return array{total_records: int, hadir_total: int, attendance_rate: float}
      */
-    private function computeSummary(int $kelasId, int $pengajaranId): array
+    private function computeSummary(string $search, int $kelasId, int $pengajaranId): array
     {
-        $attendanceScope = Absensi::query()
+        $students = Siswa::query()->forReport($search, $kelasId)->select('siswa.id');
+        $attendanceScope = Absensi::query()->whereIn('siswa_id', $students)
             ->when($kelasId > 0, fn (Builder $query): Builder => $query->whereHas(
                 'sesiAbsensi.pengajaran',
                 fn (Builder $q): Builder => $q->where('kelas_id', $kelasId),
@@ -201,7 +202,9 @@ class RekapAbsensiController extends Controller
         };
 
         return Siswa::query()
-            ->with(['kelasSiswa' => fn ($q) => $q->where('status', 'aktif')->with('kelas')])
+            ->with(['kelasSiswa' => fn ($q) => $q->where('status', 'aktif')
+                ->when($kelasId > 0, fn ($membership) => $membership->where('kelas_id', $kelasId))
+                ->orderByDesc('tanggal_masuk')->orderByDesc('id')->with('kelas')])
             ->withCount([
                 'absensi as total_count' => $applyAbsensiFilter,
                 'absensi as hadir_count' => function (Builder $query) use ($applyAbsensiFilter): void {
@@ -221,16 +224,7 @@ class RekapAbsensiController extends Controller
                     $query->where('status', StatusAbsensi::Alpa->value);
                 },
             ])
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $nested) use ($search): void {
-                    $nested->where('nama_lengkap', 'like', "%{$search}%")
-                        ->orWhere('nis', 'like', "%{$search}%");
-                });
-            })
-            ->when($kelasId > 0, fn (Builder $query): Builder => $query->whereHas(
-                'kelasSiswa',
-                fn (Builder $q): Builder => $q->where('kelas_id', $kelasId)->where('status', 'aktif'),
-            ))
+            ->forReport($search, $kelasId)
             ->orderBy('nama_lengkap');
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\UserRole;
 use App\Models\Pengajaran;
+use App\Models\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -14,7 +15,11 @@ class StoreSesiAbsensiRequest extends FormRequest
     {
         $user = $this->user();
 
-        return $user !== null && $user->is_aktif && $user->role === UserRole::Admin->value;
+        return $user instanceof User && $user->canAccessPortal() && (
+            $user->role === UserRole::Admin->value
+            || ($user->role === UserRole::Guru->value
+                && Pengajaran::query()->forPortal($user)->whereKey($this->integer('pengajaran_id'))->exists())
+        );
     }
 
     /**
