@@ -95,4 +95,27 @@ class Pengajaran extends Model
     {
         return $this->hasMany(Kuis::class, 'pengajaran_id');
     }
+
+    /**
+     * @return list<array{id: int, label: string}>
+     */
+    public static function opsiAktif(): array
+    {
+        return array_values(self::query()
+            ->with(['kelas', 'mataPelajaran', 'guru'])
+            ->where('is_aktif', true)
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (self $pengajaran): array {
+                $kelasNama = $pengajaran->kelas->nama_kelas ?? '-';
+                $mapelNama = $pengajaran->mataPelajaran->nama_mapel ?? '-';
+                $guruNama = $pengajaran->guru->nama_lengkap ?? '-';
+
+                return [
+                    'id' => $pengajaran->id,
+                    'label' => "{$kelasNama} · {$mapelNama} ({$guruNama})",
+                ];
+            })
+            ->all());
+    }
 }

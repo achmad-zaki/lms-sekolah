@@ -1,7 +1,9 @@
 export type User = {
     id: number;
     nama: string;
-    email: string;
+    username?: string;
+    role?: 'admin' | 'guru' | 'siswa';
+    email: string | null;
     avatar?: string;
     email_verified_at: string | null;
     created_at: string;

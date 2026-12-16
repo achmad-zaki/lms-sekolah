@@ -15,6 +15,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 test('admin siswa page lists, filters, creates, updates, and deletes student in database', function () {
     $this->seed(LmsDataSeeder::class);
+    $this->actingAs(User::query()->where('role', 'admin')->firstOrFail());
 
     $schoolClass = Kelas::query()
         ->aktifDiSemesterAktif()
@@ -72,6 +73,7 @@ test('admin siswa page lists, filters, creates, updates, and deletes student in 
 
 test('admin siswa validates duplicate username, inactive semester class, and blocks deleting student with academic history', function () {
     $this->seed(LmsDataSeeder::class);
+    $this->actingAs(User::query()->where('role', 'admin')->firstOrFail());
 
     $activeClass = Kelas::query()->aktifDiSemesterAktif()->firstOrFail();
     $inactiveSemesterClass = Kelas::query()

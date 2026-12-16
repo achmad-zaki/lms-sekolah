@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\KelompokMapel;
+use App\Enums\UserRole;
 use App\Models\MataPelajaran;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -11,7 +12,9 @@ class StoreMataPelajaranRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        return $user !== null && $user->is_aktif && $user->role === UserRole::Admin->value;
     }
 
     /**

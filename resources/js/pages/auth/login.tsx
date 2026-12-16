@@ -10,7 +10,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Field,
-    FieldDescription,
+    FieldError,
     FieldGroup,
     FieldLabel,
 } from '@/components/ui/field';
@@ -22,8 +22,9 @@ import {
     InputGroupInput,
 } from '@/components/ui/input-group';
 import { Spinner } from '@/components/ui/spinner';
-import { dashboard, home } from '@/routes';
-import { Head, Link, router } from '@inertiajs/react';
+import { home } from '@/routes';
+import { store as loginStore } from '@/routes/login';
+import { Head, Link, useForm } from '@inertiajs/react';
 import {
     RiArrowLeftLine,
     RiArrowRightLine,
@@ -41,18 +42,20 @@ const PORTAL_HIGHLIGHTS = [
 ] as const;
 
 export default function Login() {
-    const [identifier, setIdentifier] = useState('');
-    const [password, setPassword] = useState('');
-    const [rememberDevice, setRememberDevice] = useState(true);
     const [showPassword, setShowPassword] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const { data, setData, post, processing, errors, clearErrors, reset } =
+        useForm({
+            username: '',
+            password: '',
+            remember: true,
+        });
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        setIsSubmitting(true);
 
-        router.visit(dashboard.url(), {
-            onFinish: () => setIsSubmitting(false),
+        post(loginStore.url(), {
+            onFinish: () => reset('password'),
         });
     };
 
@@ -181,26 +184,40 @@ export default function Login() {
                         <CardContent>
                             <form onSubmit={handleSubmit} noValidate>
                                 <FieldGroup className="gap-5">
-                                    <Field>
+                                    <Field
+                                        data-invalid={Boolean(errors.username)}
+                                    >
                                         <FieldLabel htmlFor="login-identifier">
                                             Email atau NIS / NIP
                                         </FieldLabel>
                                         <Input
                                             id="login-identifier"
-                                            name="identifier"
+                                            name="username"
                                             type="text"
                                             autoComplete="username"
-                                            value={identifier}
-                                            onChange={(event) =>
-                                                setIdentifier(
+                                            value={data.username}
+                                            onChange={(event) => {
+                                                setData(
+                                                    'username',
                                                     event.target.value,
-                                                )
-                                            }
+                                                );
+                                                clearErrors('username');
+                                            }}
                                             placeholder="admin@smanusantaraharapan.sch.id"
+                                            aria-invalid={Boolean(
+                                                errors.username,
+                                            )}
                                         />
+                                        {errors.username && (
+                                            <FieldError>
+                                                {errors.username}
+                                            </FieldError>
+                                        )}
                                     </Field>
 
-                                    <Field>
+                                    <Field
+                                        data-invalid={Boolean(errors.password)}
+                                    >
                                         <FieldLabel htmlFor="login-password">
                                             Kata Sandi
                                         </FieldLabel>
@@ -214,13 +231,18 @@ export default function Login() {
                                                         : 'password'
                                                 }
                                                 autoComplete="current-password"
-                                                value={password}
-                                                onChange={(event) =>
-                                                    setPassword(
+                                                value={data.password}
+                                                onChange={(event) => {
+                                                    setData(
+                                                        'password',
                                                         event.target.value,
-                                                    )
-                                                }
+                                                    );
+                                                    clearErrors('password');
+                                                }}
                                                 placeholder="Masukkan kata sandi"
+                                                aria-invalid={Boolean(
+                                                    errors.password,
+                                                )}
                                             />
                                             <InputGroupAddon align="inline-end">
                                                 <InputGroupButton
@@ -245,6 +267,11 @@ export default function Login() {
                                                 </InputGroupButton>
                                             </InputGroupAddon>
                                         </InputGroup>
+                                        {errors.password && (
+                                            <FieldError>
+                                                {errors.password}
+                                            </FieldError>
+                                        )}
                                     </Field>
 
                                     <Field
@@ -253,9 +280,10 @@ export default function Login() {
                                     >
                                         <Checkbox
                                             id="login-remember"
-                                            checked={rememberDevice}
+                                            checked={data.remember}
                                             onCheckedChange={(checked) =>
-                                                setRememberDevice(
+                                                setData(
+                                                    'remember',
                                                     checked === true,
                                                 )
                                             }
@@ -272,26 +300,19 @@ export default function Login() {
                                         <Button
                                             type="submit"
                                             size="lg"
-                                            disabled={isSubmitting}
+                                            disabled={processing}
                                             className="w-full"
                                         >
-                                            {isSubmitting && (
+                                            {processing && (
                                                 <Spinner data-icon="inline-start" />
                                             )}
-                                            {isSubmitting
-                                                ? 'Membuka Dashboard...'
+                                            {processing
+                                                ? 'Memverifikasi...'
                                                 : 'Masuk ke Dashboard'}
-                                            {!isSubmitting && (
+                                            {!processing && (
                                                 <RiArrowRightLine data-icon="inline-end" />
                                             )}
                                         </Button>
-
-                                        <FieldDescription className="text-center text-xs">
-                                            Mode pratinjau UI — belum terhubung
-                                            autentikasi server. Klik tombol di
-                                            atas untuk langsung membuka
-                                            dashboard.
-                                        </FieldDescription>
                                     </Field>
                                 </FieldGroup>
                             </form>

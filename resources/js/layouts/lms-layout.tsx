@@ -176,6 +176,14 @@ export function LmsLayout({
 }: LmsLayoutProps) {
     const { auth, flash } = usePage().props;
     const userName = auth.user?.nama.trim();
+    const userRoleLabel =
+        auth.user?.role === 'admin'
+            ? 'Admin'
+            : auth.user?.role === 'guru'
+              ? 'Guru'
+              : auth.user?.role === 'siswa'
+                ? 'Siswa'
+                : undefined;
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [dismissedFlash, setDismissedFlash] = useState<string | null>(null);
@@ -793,11 +801,11 @@ export function LmsLayout({
                         >
                             <SelectTrigger
                                 aria-label="Menu akun"
-                                className="h-auto min-h-11 w-auto gap-1.5 border-0 bg-transparent px-1.5 shadow-none hover:bg-canvas focus-visible:ring-brand data-[state=open]:bg-canvas"
+                                className="h-auto min-h-11 w-auto gap-2 border-0 bg-transparent px-2 shadow-none hover:bg-canvas focus-visible:ring-brand data-[state=open]:bg-canvas"
                             >
                                 <span
                                     aria-hidden="true"
-                                    className="grid size-8 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-brand-hover"
+                                    className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-brand-hover"
                                 >
                                     {userName ? (
                                         userName.charAt(0).toUpperCase()
@@ -805,6 +813,18 @@ export function LmsLayout({
                                         <RiUserLine />
                                     )}
                                 </span>
+                                {userName && (
+                                    <span className="hidden flex-col items-start text-left sm:flex">
+                                        <span className="max-w-36 truncate text-sm leading-tight font-medium text-ink">
+                                            {userName}
+                                        </span>
+                                        {userRoleLabel && (
+                                            <span className="text-[11px] leading-tight text-ink-muted">
+                                                {userRoleLabel}
+                                            </span>
+                                        )}
+                                    </span>
+                                )}
                             </SelectTrigger>
                             <SelectContent align="end" className="min-w-44">
                                 <SelectGroup>

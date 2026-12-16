@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\SiswaStatus;
+use App\Enums\UserRole;
 use App\Models\Kelas;
 use App\Models\Siswa;
 use App\Models\User;
@@ -14,7 +15,9 @@ class UpdateStudentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        return $user !== null && $user->is_aktif && $user->role === UserRole::Admin->value;
     }
 
     /**

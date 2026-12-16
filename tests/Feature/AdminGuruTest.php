@@ -5,11 +5,13 @@ use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\Pengajaran;
+use App\Models\User;
 use Database\Seeders\LmsDataSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('admin guru page lists, filters, creates, updates, and deletes teacher in database', function () {
     $this->seed(LmsDataSeeder::class);
+    $this->actingAs(User::query()->where('role', 'admin')->firstOrFail());
 
     $this->get(route('admin.guru.index'))
         ->assertOk()
@@ -68,6 +70,7 @@ test('admin guru page lists, filters, creates, updates, and deletes teacher in d
 
 test('admin guru validates duplicate nip and email and blocks deleting teacher with pengajaran', function () {
     $this->seed(LmsDataSeeder::class);
+    $this->actingAs(User::query()->where('role', 'admin')->firstOrFail());
 
     $existingGuru = Guru::query()->firstOrFail();
 

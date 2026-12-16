@@ -1,6 +1,22 @@
 <?php
 
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
+
+beforeEach(function () {
+    $admin = User::query()->create([
+        'nama' => 'Admin Sekolah',
+        'username' => 'admin-test',
+        'email' => 'admin-test@sekolah.sch.id',
+        'password' => Hash::make('password'),
+        'role' => 'admin',
+        'is_aktif' => true,
+        'wajib_ganti_password' => false,
+    ]);
+
+    $this->actingAs($admin);
+});
 
 test('dashboard computes kpis, charts, and tables from hardcoded data', function () {
     $this->get(route('dashboard'))

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\StatusKepegawaian;
+use App\Enums\UserRole;
 use App\Models\Guru;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,7 +13,9 @@ class UpdateGuruRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        return $user !== null && $user->is_aktif && $user->role === UserRole::Admin->value;
     }
 
     /**

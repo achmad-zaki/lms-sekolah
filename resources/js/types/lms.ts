@@ -113,6 +113,212 @@ export interface SubjectRow {
     status_label: string;
 }
 
+export interface AcademicYearRow {
+    id: number;
+    nama: string;
+    tanggal_mulai: string;
+    tanggal_selesai: string;
+    is_aktif: boolean;
+    status_label: string;
+    semester_count: number;
+    kelas_count: number;
+}
+
+export type SemesterTypeValue = 'ganjil' | 'genap';
+
+export interface AcademicYearOption {
+    id: number;
+    nama: string;
+    is_aktif: boolean;
+}
+
+export interface SemesterRow {
+    id: number;
+    tahun_ajaran_id: number;
+    tahun_ajaran_nama: string;
+    jenis: SemesterTypeValue;
+    jenis_label: string;
+    tanggal_mulai: string;
+    tanggal_selesai: string;
+    is_aktif: boolean;
+    status_label: string;
+    kelas_count: number;
+}
+
+export interface SemesterOption {
+    id: number;
+    tahun_ajaran_id: number;
+    tahun_ajaran_nama: string;
+    jenis: SemesterTypeValue;
+    jenis_label: string;
+    is_aktif: boolean;
+}
+
+export interface TeacherOption {
+    id: number;
+    nama_lengkap: string;
+    nip: string | null;
+}
+
+export interface KelasRow {
+    id: number;
+    tahun_ajaran_id: number;
+    tahun_ajaran_nama: string;
+    semester_id: number;
+    semester_label: string;
+    wali_kelas_id: number | null;
+    wali_kelas_nama: string;
+    kode_kelas: string;
+    nama_kelas: string;
+    tingkat: GradeLevelValue;
+    tingkat_label: string;
+    jurusan: string | null;
+    kapasitas: number;
+    is_aktif: boolean;
+    status_label: string;
+    siswa_count: number;
+    pengajaran_count: number;
+}
+
+export interface TeachingClassOption {
+    id: number;
+    nama_kelas: string;
+    periode_label: string;
+}
+
+export interface SubjectOption {
+    id: number;
+    kode_mapel: string;
+    nama_mapel: string;
+    kkm: number;
+}
+
+export interface TeachingAssignmentRow {
+    id: number;
+    kelas_id: number;
+    kelas_nama: string;
+    periode_label: string;
+    mata_pelajaran_id: number;
+    mapel_kode: string;
+    mapel_nama: string;
+    mapel_kkm: number;
+    guru_id: number;
+    guru_nama: string;
+    kkm: number | null;
+    effective_kkm: number;
+    is_aktif: boolean;
+    status_label: string;
+    materi_count: number;
+    tugas_count: number;
+    kuis_count: number;
+}
+
+export type DayOfWeekValue =
+    | 'senin'
+    | 'selasa'
+    | 'rabu'
+    | 'kamis'
+    | 'jumat'
+    | 'sabtu';
+
+export interface ScheduleAssignmentOption {
+    id: number;
+    label: string;
+}
+
+export interface ScheduleClassOption {
+    id: number;
+    nama_kelas: string;
+}
+
+export interface ScheduleRow {
+    id: number;
+    pengajaran_id: number;
+    kelas_nama: string;
+    periode_label: string;
+    mapel_nama: string;
+    mapel_kode: string;
+    guru_nama: string;
+    hari: DayOfWeekValue;
+    hari_label: string;
+    jam_mulai: string;
+    jam_selesai: string;
+    ruangan: string | null;
+}
+
+export type MaterialTypeValue = 'dokumen' | 'video' | 'tautan' | 'teks';
+
+export interface MaterialRow {
+    id: number;
+    pengajaran_id: number;
+    kelas_nama: string;
+    mapel_nama: string;
+    guru_nama: string;
+    judul: string;
+    deskripsi: string | null;
+    tipe: MaterialTypeValue;
+    tipe_label: string;
+    tautan_eksternal: string | null;
+    urutan: number;
+    is_dipublikasikan: boolean;
+    status_label: string;
+    tanggal_publikasi: string | null;
+}
+
+export interface TaskRow {
+    id: number;
+    pengajaran_id: number;
+    kelas_nama: string;
+    mapel_nama: string;
+    guru_nama: string;
+    judul: string;
+    instruksi: string | null;
+    bobot_nilai: number;
+    nilai_maksimal: number;
+    batas_pengumpulan: string;
+    izinkan_terlambat: boolean;
+    is_dipublikasikan: boolean;
+    status_label: string;
+    pengumpulan_count: number;
+}
+
+export interface QuizRow {
+    id: number;
+    pengajaran_id: number;
+    kelas_nama: string;
+    mapel_nama: string;
+    guru_nama: string;
+    judul: string;
+    deskripsi: string | null;
+    durasi_menit: number;
+    waktu_mulai: string | null;
+    waktu_selesai: string | null;
+    acak_soal: boolean;
+    tampilkan_nilai: boolean;
+    maksimal_percobaan: number;
+    is_dipublikasikan: boolean;
+    status_label: string;
+    soal_count: number;
+    pengerjaan_count: number;
+}
+
+export interface GradeRow {
+    id: number;
+    sumber: 'tugas' | 'kuis';
+    sumber_label: string;
+    siswa_nama: string;
+    siswa_nis: string;
+    kelas_nama: string;
+    mapel_nama: string;
+    judul: string;
+    nilai: number | null;
+    status_key: 'dinilai' | 'belum_dinilai';
+    status_label: string;
+    tanggal: string;
+    penilai: string;
+    umpan_balik: string | null;
+}
+
 export interface StudentRow {
     id: number;
     school_class_id?: number;
@@ -165,4 +371,41 @@ export interface SchoolClassRow {
     capacity: number;
     students_count: number;
     is_active: boolean;
+}
+
+export type AttendanceStatusValue = 'hadir' | 'izin' | 'sakit' | 'alpa';
+
+export interface AttendanceStatusOption {
+    value: AttendanceStatusValue;
+    label: string;
+}
+
+export interface AttendanceSessionRow {
+    id: number;
+    pengajaran_id: number;
+    kelas_nama: string;
+    mapel_nama: string;
+    guru_nama: string;
+    tanggal: string;
+    pertemuan_ke: number;
+    materi_bahasan: string | null;
+    waktu_buka: string | null;
+    waktu_tutup: string | null;
+    is_terbuka: boolean;
+    status_label: string;
+    total_absensi_count: number;
+    hadir_count: number;
+    izin_count: number;
+    sakit_count: number;
+    alpa_count: number;
+}
+
+export interface AttendanceStudentRow {
+    siswa_id: number;
+    nis: string;
+    nama_lengkap: string;
+    status: AttendanceStatusValue;
+    keterangan: string;
+    sudah_dicatat: boolean;
+    waktu_catat: string | null;
 }

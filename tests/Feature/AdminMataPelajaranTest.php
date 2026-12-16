@@ -5,11 +5,13 @@ use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\Pengajaran;
+use App\Models\User;
 use Database\Seeders\LmsDataSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('admin mata pelajaran page lists, filters, creates, updates, and deletes subject in database', function () {
     $this->seed(LmsDataSeeder::class);
+    $this->actingAs(User::query()->where('role', 'admin')->firstOrFail());
 
     $this->get(route('admin.mata-pelajaran.index'))
         ->assertOk()
@@ -64,6 +66,7 @@ test('admin mata pelajaran page lists, filters, creates, updates, and deletes su
 
 test('admin mata pelajaran validates duplicate kode, kkm range, and blocks deleting subject with pengajaran', function () {
     $this->seed(LmsDataSeeder::class);
+    $this->actingAs(User::query()->where('role', 'admin')->firstOrFail());
 
     $existingSubject = MataPelajaran::query()->firstOrFail();
 

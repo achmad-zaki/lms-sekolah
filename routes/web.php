@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Admin\AbsensiController as AdminAbsensiController;
 use App\Http\Controllers\Admin\AkunController as AdminAkunController;
 use App\Http\Controllers\Admin\BeritaController as AdminBeritaController;
@@ -24,7 +25,6 @@ use App\Http\Controllers\Admin\SemesterController as AdminSemesterController;
 use App\Http\Controllers\Admin\SiswaController as AdminSiswaController;
 use App\Http\Controllers\Admin\TahunAjaranController as AdminTahunAjaranController;
 use App\Http\Controllers\Admin\TugasController as AdminTugasController;
-use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Guru\AbsensiController as GuruAbsensiController;
 use App\Http\Controllers\Guru\DashboardController as GuruDashboardController;
 use App\Http\Controllers\Guru\JadwalPelajaranController as GuruJadwalPelajaranController;
@@ -51,6 +51,7 @@ use App\Http\Controllers\Siswa\PengerjaanKuisController as SiswaPengerjaanKuisCo
 use App\Http\Controllers\Siswa\PengumpulanTugasController as SiswaPengumpulanTugasController;
 use App\Http\Controllers\Siswa\PengumumanController as SiswaPengumumanController;
 use App\Http\Controllers\Siswa\TugasController as SiswaTugasController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -59,7 +60,19 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 Route::get('/', [BerandaController::class, 'index'])->name('home');
-Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+Route::get('/dashboard', function (Request $request): mixed {
+    $user = $request->user();
+
+    if ($user === null || ! $user->is_aktif) {
+        abort(403, 'Akun Anda tidak aktif atau tidak memiliki akses.');
+    }
+
+    if ($user->role === UserRole::Admin->value) {
+        return app(AdminDashboardController::class)->index($request);
+    }
+
+    return redirect()->route(UserRole::from($user->role)->dashboardRouteName());
+})->middleware(['auth'])->name('dashboard');
 Route::get('/profil-sekolah', [PublikProfilSekolahController::class, 'index'])->name('publik.profil-sekolah');
 Route::resource('berita', PublikBeritaController::class)->only(['index', 'show'])->names('publik.berita');
 Route::resource('fasilitas', PublikFasilitasController::class)->only(['index', 'show'])->names('publik.fasilitas');
@@ -68,34 +81,26 @@ Route::resource('galeri', PublikGaleriController::class)->only(['index', 'show']
 
 /*
 |--------------------------------------------------------------------------
-| Rute Autentikasi
-|--------------------------------------------------------------------------
-*/
-Route::get('/login', [LoginController::class, 'create'])->name('login');
-Route::post('/login', [LoginController::class, 'store'])->name('login.store');
-Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
-
-/*
-|--------------------------------------------------------------------------
 | Rute Admin
 |--------------------------------------------------------------------------
 */
-Route::prefix('admin')->name('admin.')->group(function (): void {
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function (): void {
     Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     Route::resource('siswa', AdminSiswaController::class)->except(['create', 'show', 'edit']);
     Route::resource('guru', AdminGuruController::class)->except(['create', 'show', 'edit']);
     Route::resource('mata-pelajaran', AdminMataPelajaranController::class)->except(['create', 'show', 'edit']);
-    Route::resource('tahun-ajaran', AdminTahunAjaranController::class);
-    Route::resource('semester', AdminSemesterController::class);
-    Route::resource('kelas', AdminKelasController::class);
-    Route::resource('pengajaran', AdminPengajaranController::class);
-    Route::resource('jadwal-pelajaran', AdminJadwalPelajaranController::class);
-    Route::resource('materi', AdminMateriController::class);
-    Route::resource('tugas', AdminTugasController::class);
-    Route::resource('kuis', AdminKuisController::class);
-    Route::resource('penilaian', AdminPenilaianController::class)->only(['index', 'show']);
-    Route::resource('absensi', AdminAbsensiController::class)->only(['index', 'show']);
+    Route::resource('tahun-ajaran', AdminTahunAjaranController::class)->except(['create', 'show', 'edit']);
+    Route::resource('semester', AdminSemesterController::class)->except(['create', 'show', 'edit']);
+    Route::resource('kelas', AdminKelasController::class)->except(['create', 'show', 'edit'])->parameters(['kelas' => 'kelas']);
+    Route::resource('pengajaran', AdminPengajaranController::class)->except(['create', 'show', 'edit']);
+    Route::resource('jadwal-pelajaran', AdminJadwalPelajaranController::class)->except(['create', 'show', 'edit']);
+    Route::resource('materi', AdminMateriController::class)->except(['create', 'show', 'edit']);
+    Route::resource('tugas', AdminTugasController::class)->except(['create', 'show', 'edit'])->parameters(['tugas' => 'tugas']);
+    Route::resource('kuis', AdminKuisController::class)->except(['create', 'show', 'edit'])->parameters(['kuis' => 'kuis']);
+    Route::resource('penilaian', AdminPenilaianController::class)->only(['index']);
+    Route::resource('absensi', AdminAbsensiController::class)->except(['create', 'edit'])->parameters(['absensi' => 'sesiAbsensi']);
+    Route::put('absensi/{sesiAbsensi}/kehadiran', [AdminAbsensiController::class, 'simpanKehadiran'])->name('absensi.kehadiran');
     Route::resource('pengumuman', AdminPengumumanController::class);
 
     Route::get('/profil-sekolah', [AdminProfilSekolahController::class, 'index'])->name('profil-sekolah.index');
@@ -119,7 +124,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 | Rute Guru
 |--------------------------------------------------------------------------
 */
-Route::prefix('guru')->name('guru.')->group(function (): void {
+Route::prefix('guru')->name('guru.')->middleware(['auth', 'role:guru'])->group(function (): void {
     Route::get('/', [GuruDashboardController::class, 'index'])->name('dashboard');
 
     Route::resource('jadwal-pelajaran', GuruJadwalPelajaranController::class)->only(['index', 'show']);
@@ -138,7 +143,7 @@ Route::prefix('guru')->name('guru.')->group(function (): void {
 | Rute Siswa
 |--------------------------------------------------------------------------
 */
-Route::prefix('siswa')->name('siswa.')->group(function (): void {
+Route::prefix('siswa')->name('siswa.')->middleware(['auth', 'role:siswa'])->group(function (): void {
     Route::get('/', [SiswaDashboardController::class, 'index'])->name('dashboard');
 
     Route::resource('jadwal-pelajaran', SiswaJadwalPelajaranController::class)->only(['index', 'show']);

@@ -17,6 +17,18 @@ class LmsDataSeeder extends Seeder
 {
     public function run(): void
     {
+        User::query()->firstOrCreate(
+            ['username' => 'admin'],
+            [
+                'nama' => 'Admin Sekolah',
+                'email' => 'admin@smanusantaraharapan.sch.id',
+                'password' => Hash::make('password'),
+                'role' => 'admin',
+                'is_aktif' => true,
+                'wajib_ganti_password' => false,
+            ],
+        );
+
         $tahunAjaran = TahunAjaran::query()->firstOrCreate(
             ['nama' => '2025/2026'],
             [
