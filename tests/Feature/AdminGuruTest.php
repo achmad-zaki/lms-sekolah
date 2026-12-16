@@ -80,12 +80,7 @@ test('admin guru validates duplicate nip and email and blocks deleting teacher w
     ])->assertSessionHasErrors('nip');
 
     $activeClass = Kelas::query()->aktifDiSemesterAktif()->firstOrFail();
-    $mapel = MataPelajaran::query()->create([
-        'kode_mapel' => 'BIN-01',
-        'nama_mapel' => 'Bahasa Indonesia',
-        'kelompok' => 'umum',
-        'is_aktif' => true,
-    ]);
+    $mapel = MataPelajaran::query()->firstOrFail();
     Pengajaran::query()->create([
         'kelas_id' => $activeClass->id,
         'mata_pelajaran_id' => $mapel->id,

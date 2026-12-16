@@ -85,7 +85,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 
     Route::resource('siswa', AdminSiswaController::class)->except(['create', 'show', 'edit']);
     Route::resource('guru', AdminGuruController::class)->except(['create', 'show', 'edit']);
-    Route::resource('mata-pelajaran', AdminMataPelajaranController::class);
+    Route::resource('mata-pelajaran', AdminMataPelajaranController::class)->except(['create', 'show', 'edit']);
     Route::resource('tahun-ajaran', AdminTahunAjaranController::class);
     Route::resource('semester', AdminSemesterController::class);
     Route::resource('kelas', AdminKelasController::class);

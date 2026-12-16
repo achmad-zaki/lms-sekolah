@@ -9,6 +9,14 @@ import {
 } from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectSeparator,
+    SelectTrigger,
+} from '@/components/ui/select';
+import {
     Sheet,
     SheetContent,
     SheetDescription,
@@ -17,7 +25,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-import { dashboard } from '@/routes';
+import { dashboard, logout } from '@/routes';
 import { index as absensiIndex } from '@/routes/admin/absensi';
 import { index as akunIndex } from '@/routes/admin/akun';
 import { index as beritaIndex } from '@/routes/admin/berita';
@@ -53,9 +61,11 @@ import {
     RiDatabase2Line,
     RiGlobalLine,
     RiGraduationCapLine,
+    RiLogoutBoxRLine,
     RiMegaphoneLine,
     RiMenuLine,
     RiSettings3Line,
+    RiUserLine,
 } from '@remixicon/react';
 import type { ReactNode } from 'react';
 import { Fragment, useEffect, useState } from 'react';
@@ -164,7 +174,8 @@ export function LmsLayout({
     isLoading = false,
     children,
 }: LmsLayoutProps) {
-    const { flash } = usePage().props;
+    const { auth, flash } = usePage().props;
+    const userName = auth.user?.nama.trim();
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [dismissedFlash, setDismissedFlash] = useState<string | null>(null);
@@ -354,7 +365,7 @@ export function LmsLayout({
                 {
                     id: 'pengaturan',
                     label: 'Pengaturan',
-                    href: pengaturanIndex.url(),
+                    href: pengaturanIndex.url(semesterQuery),
                 },
             ],
         },
@@ -695,7 +706,7 @@ export function LmsLayout({
                 </aside>
 
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:pr-5">
-                    <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 bg-shell px-4 py-3.5 sm:px-6 lg:px-2 lg:py-5">
+                    <header className="flex shrink-0 items-center justify-between gap-3 bg-shell px-4 py-3.5 sm:px-6 lg:px-2 lg:py-5">
                         <div className="flex min-w-0 items-center gap-3">
                             <Button
                                 type="button"
@@ -768,6 +779,52 @@ export function LmsLayout({
                                 </h1>
                             </div>
                         </div>
+                        <Select
+                            value=""
+                            onValueChange={(value) => {
+                                if (value === 'pengaturan') {
+                                    router.visit(
+                                        pengaturanIndex.url(semesterQuery),
+                                    );
+                                } else if (value === 'logout') {
+                                    router.post(logout.url());
+                                }
+                            }}
+                        >
+                            <SelectTrigger
+                                aria-label="Menu akun"
+                                className="h-auto min-h-11 w-auto gap-1.5 border-0 bg-transparent px-1.5 shadow-none hover:bg-canvas focus-visible:ring-brand data-[state=open]:bg-canvas"
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className="grid size-8 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-brand-hover"
+                                >
+                                    {userName ? (
+                                        userName.charAt(0).toUpperCase()
+                                    ) : (
+                                        <RiUserLine />
+                                    )}
+                                </span>
+                            </SelectTrigger>
+                            <SelectContent align="end" className="min-w-44">
+                                <SelectGroup>
+                                    <SelectItem value="pengaturan">
+                                        <RiSettings3Line aria-hidden="true" />
+                                        Pengaturan
+                                    </SelectItem>
+                                </SelectGroup>
+                                <SelectSeparator />
+                                <SelectGroup>
+                                    <SelectItem
+                                        value="logout"
+                                        className="text-danger focus:text-danger"
+                                    >
+                                        <RiLogoutBoxRLine aria-hidden="true" />
+                                        Logout
+                                    </SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                     </header>
 
                     <main

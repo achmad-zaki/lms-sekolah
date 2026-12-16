@@ -99,6 +99,20 @@ export interface TeacherRow {
     status_label: string;
 }
 
+export type SubjectGroupValue = 'umum' | 'peminatan' | 'muatan_lokal';
+
+export interface SubjectRow {
+    id: number;
+    kode_mapel: string;
+    nama_mapel: string;
+    kelompok: SubjectGroupValue;
+    kelompok_label: string;
+    kkm: number;
+    deskripsi: string | null;
+    is_aktif: boolean;
+    status_label: string;
+}
+
 export interface StudentRow {
     id: number;
     school_class_id?: number;

@@ -130,12 +130,7 @@ test('admin siswa validates duplicate username, inactive semester class, and blo
 
     $student = $existingStudent;
     $guru = Guru::query()->firstOrFail();
-    $mapel = MataPelajaran::query()->create([
-        'kode_mapel' => 'MTK-01',
-        'nama_mapel' => 'Matematika',
-        'kelompok' => 'umum',
-        'is_aktif' => true,
-    ]);
+    $mapel = MataPelajaran::query()->firstOrFail();
     $pengajaran = Pengajaran::query()->create([
         'kelas_id' => $activeClass->id,
         'mata_pelajaran_id' => $mapel->id,

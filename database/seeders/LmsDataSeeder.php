@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Guru;
 use App\Models\Kelas;
 use App\Models\KelasSiswa;
+use App\Models\MataPelajaran;
 use App\Models\Semester;
 use App\Models\Siswa;
 use App\Models\TahunAjaran;
@@ -228,6 +229,30 @@ class LmsDataSeeder extends Seeder
                 [
                     'tanggal_masuk' => '2025-07-14',
                     'status' => 'aktif',
+                ],
+            );
+        }
+
+        $subjects = [
+            ['kode' => 'MTK-01', 'nama' => 'Matematika Wajib', 'kelompok' => 'umum', 'kkm' => 75, 'deskripsi' => 'Matematika dasar untuk seluruh tingkat kelas.'],
+            ['kode' => 'BIN-01', 'nama' => 'Bahasa Indonesia', 'kelompok' => 'umum', 'kkm' => 75, 'deskripsi' => 'Kemampuan berbahasa, sastra, dan literasi Indonesia.'],
+            ['kode' => 'BIG-01', 'nama' => 'Bahasa Inggris', 'kelompok' => 'umum', 'kkm' => 75, 'deskripsi' => 'Komunikasi bahasa Inggris lisan dan tulisan.'],
+            ['kode' => 'FIS-01', 'nama' => 'Fisika', 'kelompok' => 'peminatan', 'kkm' => 78, 'deskripsi' => 'Peminatan MIPA konsep mekanika, gelombang, dan listrik.'],
+            ['kode' => 'BIO-01', 'nama' => 'Biologi', 'kelompok' => 'peminatan', 'kkm' => 78, 'deskripsi' => 'Peminatan MIPA struktur makhluk hidup dan ekosistem.'],
+            ['kode' => 'EKO-01', 'nama' => 'Ekonomi', 'kelompok' => 'peminatan', 'kkm' => 76, 'deskripsi' => 'Peminatan IPS prinsip ekonomi mikro, makro, dan akuntansi.'],
+            ['kode' => 'SEJ-01', 'nama' => 'Sejarah Indonesia', 'kelompok' => 'umum', 'kkm' => 75, 'deskripsi' => 'Sejarah perjuangan dan peradaban bangsa Indonesia.'],
+            ['kode' => 'SBD-01', 'nama' => 'Seni Budaya & Daerah', 'kelompok' => 'muatan_lokal', 'kkm' => 75, 'deskripsi' => 'Muatan lokal seni rupa, musik, dan budaya daerah.'],
+        ];
+
+        foreach ($subjects as $subject) {
+            MataPelajaran::query()->firstOrCreate(
+                ['kode_mapel' => $subject['kode']],
+                [
+                    'nama_mapel' => $subject['nama'],
+                    'kelompok' => $subject['kelompok'],
+                    'kkm' => $subject['kkm'],
+                    'deskripsi' => $subject['deskripsi'],
+                    'is_aktif' => true,
                 ],
             );
         }
