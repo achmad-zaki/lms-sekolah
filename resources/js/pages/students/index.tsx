@@ -1,5 +1,9 @@
-import { destroy as destroyStudent } from '@/actions/App/Http/Controllers/Admin/SiswaController';
+import {
+    destroy as destroyStudent,
+    resetPassword as resetStudentPassword,
+} from '@/actions/App/Http/Controllers/Admin/SiswaController';
 import { CreateStudentModal } from '@/components/lms/create-student-modal';
+import { ResetAccountPasswordModal } from '@/components/lms/reset-account-password-modal';
 import { StatusBadge } from '@/components/lms/status-badge';
 import { StudentDetailModal } from '@/components/lms/student-detail-modal';
 import { Button } from '@/components/ui/button';
@@ -55,6 +59,7 @@ import {
     RiDeleteBinLine,
     RiEditLine,
     RiGraduationCapLine,
+    RiKey2Line,
     RiSearchLine,
     RiTimeLine,
 } from '@remixicon/react';
@@ -135,6 +140,8 @@ export default function StudentsIndex({
     const [selectedStudent, setSelectedStudent] = useState<StudentRow | null>(
         null,
     );
+    const [resettingStudent, setResettingStudent] =
+        useState<StudentRow | null>(null);
 
     const buildFilterQuery = (next: {
         search?: string;
@@ -542,6 +549,20 @@ export default function StudentsIndex({
                                                             type="button"
                                                             variant="outline"
                                                             size="icon-sm"
+                                                            aria-label={`Reset kata sandi ${student.name}`}
+                                                            title={`Reset kata sandi ${student.name}`}
+                                                            onClick={() =>
+                                                                setResettingStudent(
+                                                                    student,
+                                                                )
+                                                            }
+                                                        >
+                                                            <RiKey2Line />
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="icon-sm"
                                                             aria-label={`Edit ${student.name}`}
                                                             onClick={() =>
                                                                 setEditingStudent(
@@ -785,6 +806,21 @@ export default function StudentsIndex({
             <StudentDetailModal
                 student={selectedStudent}
                 onClose={() => setSelectedStudent(null)}
+            />
+
+            <ResetAccountPasswordModal
+                open={Boolean(resettingStudent)}
+                targetName={resettingStudent?.name ?? ''}
+                username={
+                    resettingStudent?.username ??
+                    resettingStudent?.student_number
+                }
+                actionUrl={
+                    resettingStudent
+                        ? resetStudentPassword.url(resettingStudent.id)
+                        : null
+                }
+                onClose={() => setResettingStudent(null)}
             />
 
             <Dialog

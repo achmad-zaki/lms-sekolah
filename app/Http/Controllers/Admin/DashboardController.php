@@ -155,6 +155,8 @@ class DashboardController extends Controller
                 return [
                     'id' => $student->id,
                     'student_number' => $student->nis,
+                    'username' => $student->user?->username ?? $student->nis,
+                    'has_account' => $student->user !== null,
                     'name' => $student->nama_lengkap,
                     'gender' => $student->jenis_kelamin,
                     'email' => $student->user?->email,

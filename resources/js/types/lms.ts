@@ -13,9 +13,17 @@ export type StudentStatusValue =
 export type PaymentStatusValue = 'paid' | 'pending' | 'overdue';
 export type GradeLevelValue = 'X' | 'XI' | 'XII';
 
+export interface CreatedCredential {
+    nama: string;
+    username: string;
+    password: string;
+    role: 'siswa' | 'guru';
+}
+
 export interface FlashMessages {
     success: string | null;
     error: string | null;
+    credential?: CreatedCredential | null;
 }
 
 export interface DashboardFilters {
@@ -78,6 +86,8 @@ export interface TeacherRow {
     id: number;
     nip: string | null;
     nuptk: string | null;
+    username?: string | null;
+    has_account?: boolean;
     nama_lengkap: string;
     jenis_kelamin: 'L' | 'P';
     jenis_kelamin_label: string;
@@ -316,6 +326,8 @@ export interface StudentRow {
     id: number;
     school_class_id?: number;
     student_number: string;
+    username?: string | null;
+    has_account?: boolean;
     name: string;
     gender?: 'L' | 'P';
     gender_label?: string;
@@ -349,6 +361,8 @@ export interface ClassOption {
 export interface StudentOption {
     id: number;
     student_number: string;
+    username?: string | null;
+    has_account?: boolean;
     name: string;
 }
 

@@ -17,6 +17,7 @@ class JawabanKuis extends Model
         'soal_id',
         'pilihan_jawaban_id',
         'jawaban_esai',
+        'is_ragu',
         'is_benar',
         'nilai_diperoleh',
     ];
@@ -27,6 +28,7 @@ class JawabanKuis extends Model
     protected function casts(): array
     {
         return [
+            'is_ragu' => 'boolean',
             'is_benar' => 'boolean',
             'nilai_diperoleh' => 'decimal:2',
         ];

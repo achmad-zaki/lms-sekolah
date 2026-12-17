@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\SiswaStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ResetUserPasswordRequest;
 use App\Http\Requests\StoreStudentRequest;
 use App\Http\Requests\UpdateStudentRequest;
 use App\Models\Kelas;
@@ -86,6 +87,8 @@ class SiswaController extends Controller
                     'id' => $siswa->id,
                     'school_class_id' => $enrollment->kelas_id,
                     'student_number' => $siswa->nis,
+                    'username' => $siswa->user?->username ?? $siswa->nis,
+                    'has_account' => $siswa->user !== null,
                     'name' => $siswa->nama_lengkap,
                     'gender' => $siswa->jenis_kelamin,
                     'gender_label' => $siswa->jenis_kelamin === 'P' ? 'Perempuan' : 'Laki-laki',
@@ -136,24 +139,21 @@ class SiswaController extends Controller
         $schoolClassId = $request->integer('school_class_id');
         $status = SiswaStatus::from($request->string('status')->toString());
         $enrolledAt = CarbonImmutable::parse($request->string('enrolled_at')->toString());
+        $rawPassword = $request->filled('password') ? $request->string('password')->toString() : Str::password(12);
 
-        $siswa = DB::transaction(function () use ($studentNumber, $name, $gender, $email, $schoolClassId, $status, $enrolledAt): Siswa {
-            $user = null;
-
-            if ($email !== null) {
-                $user = User::query()->create([
-                    'nama' => $name,
-                    'username' => $studentNumber,
-                    'email' => $email,
-                    'password' => Str::random(64),
-                    'role' => 'siswa',
-                    'is_aktif' => $status === SiswaStatus::Aktif,
-                    'wajib_ganti_password' => true,
-                ]);
-            }
+        $siswa = DB::transaction(function () use ($studentNumber, $name, $gender, $email, $schoolClassId, $status, $enrolledAt, $rawPassword): Siswa {
+            $user = User::query()->create([
+                'nama' => $name,
+                'username' => $studentNumber,
+                'email' => $email,
+                'password' => $rawPassword,
+                'role' => 'siswa',
+                'is_aktif' => $status === SiswaStatus::Aktif,
+                'wajib_ganti_password' => true,
+            ]);
 
             $siswa = Siswa::query()->create([
-                'user_id' => $user?->id,
+                'user_id' => $user->id,
                 'nis' => $studentNumber,
                 'nama_lengkap' => $name,
                 'jenis_kelamin' => $gender,
@@ -171,12 +171,21 @@ class SiswaController extends Controller
             return $siswa;
         });
 
-        return back()->with('success', "Data siswa {$siswa->nama_lengkap} berhasil disimpan.");
+        return back()
+            ->with('success', "Data siswa {$siswa->nama_lengkap} berhasil disimpan.")
+            ->with('credential', [
+                'nama' => $siswa->nama_lengkap,
+                'username' => $studentNumber,
+                'password' => $rawPassword,
+                'role' => 'siswa',
+            ]);
     }
 
     public function update(UpdateStudentRequest $request, Siswa $siswa): RedirectResponse
     {
-        DB::transaction(function () use ($request, $siswa): void {
+        $createdCredential = null;
+
+        DB::transaction(function () use ($request, $siswa, &$createdCredential): void {
             $siswa = Siswa::query()->lockForUpdate()->findOrFail($siswa->id);
             $status = SiswaStatus::from($request->string('status')->toString());
             $updates = ['status' => $status->value];
@@ -209,14 +218,21 @@ class SiswaController extends Controller
             ];
             if ($user !== null) {
                 $user->update($account);
-            } elseif ($account['email'] !== null) {
+            } else {
+                $rawPassword = Str::password(12);
                 $user = User::query()->create([
                     ...$account,
-                    'password' => Str::random(64),
+                    'password' => $rawPassword,
                     'role' => 'siswa',
                     'wajib_ganti_password' => true,
                 ]);
                 $siswa->update(['user_id' => $user->id]);
+                $createdCredential = [
+                    'nama' => $siswa->nama_lengkap,
+                    'username' => $user->username,
+                    'password' => $rawPassword,
+                    'role' => 'siswa',
+                ];
             }
 
             $enrollments = $siswa->kelasSiswa()
@@ -255,7 +271,54 @@ class SiswaController extends Controller
             }
         });
 
-        return back()->with('success', "Data siswa {$siswa->nama_lengkap} berhasil diperbarui.");
+        $redirect = back()->with('success', "Data siswa {$siswa->nama_lengkap} berhasil diperbarui.");
+
+        if ($createdCredential !== null) {
+            $redirect->with('credential', $createdCredential);
+        }
+
+        return $redirect;
+    }
+
+    public function resetPassword(ResetUserPasswordRequest $request, Siswa $siswa): RedirectResponse
+    {
+        $rawPassword = $request->filled('password') ? $request->string('password')->toString() : Str::password(12);
+
+        $user = DB::transaction(function () use ($siswa, $rawPassword): User {
+            $siswa = Siswa::query()->lockForUpdate()->findOrFail($siswa->id);
+            $user = $siswa->user;
+
+            if ($user === null) {
+                $user = User::query()->create([
+                    'nama' => $siswa->nama_lengkap,
+                    'username' => $siswa->nis,
+                    'email' => null,
+                    'password' => $rawPassword,
+                    'role' => 'siswa',
+                    'is_aktif' => $siswa->status === SiswaStatus::Aktif->value,
+                    'wajib_ganti_password' => true,
+                ]);
+                $siswa->update(['user_id' => $user->id]);
+
+                return $user;
+            }
+
+            $user->forceFill([
+                'password' => $rawPassword,
+                'wajib_ganti_password' => true,
+            ])->save();
+
+            return $user;
+        });
+
+        return back()
+            ->with('success', "Kata sandi akun {$siswa->nama_lengkap} berhasil diatur ulang.")
+            ->with('credential', [
+                'nama' => $siswa->nama_lengkap,
+                'username' => $user->username,
+                'password' => $rawPassword,
+                'role' => 'siswa',
+            ]);
     }
 
     public function destroy(Siswa $siswa): RedirectResponse

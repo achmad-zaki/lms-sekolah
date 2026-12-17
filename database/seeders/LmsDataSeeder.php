@@ -75,11 +75,28 @@ class LmsDataSeeder extends Seeder
             ['nip' => '198606302011011006', 'nama' => 'Pak Ahmad Fauzi, S.Pd', 'jk' => 'L', 'bidang' => 'Sejarah'],
         ];
 
+        $defaultGuruPassword = Hash::make('guru123');
         $gurus = [];
-        foreach ($guruData as $item) {
-            $gurus[] = Guru::query()->firstOrCreate(
+        foreach ($guruData as $index => $item) {
+            $emailSlug = strtolower(preg_replace('/[^a-z0-9]+/i', '.', trim($item['nama'])) ?? "guru.{$index}");
+            $emailSlug = trim($emailSlug, '.');
+
+            $guruUser = User::query()->firstOrCreate(
+                ['username' => $item['nip']],
+                [
+                    'nama' => $item['nama'],
+                    'email' => "{$emailSlug}@guru.sekolah.sch.id",
+                    'password' => $defaultGuruPassword,
+                    'role' => 'guru',
+                    'is_aktif' => true,
+                    'wajib_ganti_password' => true,
+                ],
+            );
+
+            $guru = Guru::query()->firstOrCreate(
                 ['nip' => $item['nip']],
                 [
+                    'user_id' => $guruUser->id,
                     'nama_lengkap' => $item['nama'],
                     'jenis_kelamin' => $item['jk'],
                     'bidang_keahlian' => $item['bidang'],
@@ -88,6 +105,12 @@ class LmsDataSeeder extends Seeder
                     'is_aktif' => true,
                 ],
             );
+
+            if ($guru->user_id === null) {
+                $guru->update(['user_id' => $guruUser->id]);
+            }
+
+            $gurus[] = $guru;
         }
 
         $genapClasses = [];

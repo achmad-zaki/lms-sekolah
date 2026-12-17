@@ -14,31 +14,31 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
-    --color-shell: #f7f8f6;
-    --color-canvas: #eaece9;
-    --color-card: #ffffff;
-    --color-border-subtle: #d5dbd7;
-    --color-border-control: #6e7e78;
+    --color-shell: var(--shell);
+    --color-canvas: var(--canvas);
+    --color-card: var(--card);
+    --color-border-subtle: var(--border-subtle);
+    --color-border-control: var(--border-control);
 
-    --color-ink: #14231f;
-    --color-ink-muted: #4a5954;
+    --color-ink: var(--ink);
+    --color-ink-muted: var(--ink-muted);
 
-    --color-brand: #0f6e56;
-    --color-brand-hover: #0b5643;
-    --color-brand-soft: #d9efe7;
-    --color-brand-tint: #e8f5f0;
-    --color-brand-bar-border: #6e8e83;
+    --color-brand: var(--brand);
+    --color-brand-hover: var(--brand-hover);
+    --color-brand-soft: var(--brand-soft);
+    --color-brand-tint: var(--brand-tint);
+    --color-brand-bar-border: var(--brand-bar-border);
 
-    --color-navy: #1d4e89;
-    --color-navy-soft: #dbeafe;
-    --color-navy-ink: #1e40af;
+    --color-navy: var(--navy);
+    --color-navy-soft: var(--navy-soft);
+    --color-navy-ink: var(--navy-ink);
 
-    --color-amber-accent: #b45309;
-    --color-accent-soft: #fef3c7;
-    --color-accent-ink: #92400e;
+    --color-amber-accent: var(--amber-accent);
+    --color-accent-soft: var(--accent-soft);
+    --color-accent-ink: var(--accent-ink);
 
-    --color-danger: #991b1b;
-    --color-danger-soft: #fee2e2;
+    --color-danger: var(--danger);
+    --color-danger-soft: var(--danger-soft);
 }
 
 @layer base {
@@ -186,6 +186,25 @@
 }
 
 :root {
+    --shell: #f7f8f6;
+    --canvas: #eaece9;
+    --border-subtle: #d5dbd7;
+    --border-control: #6e7e78;
+    --ink: #14231f;
+    --ink-muted: #4a5954;
+    --brand: #0f6e56;
+    --brand-hover: #0b5643;
+    --brand-soft: #d9efe7;
+    --brand-tint: #e8f5f0;
+    --brand-bar-border: #6e8e83;
+    --navy: #1d4e89;
+    --navy-soft: #dbeafe;
+    --navy-ink: #1e40af;
+    --amber-accent: #b45309;
+    --accent-soft: #fef3c7;
+    --accent-ink: #92400e;
+    --danger: #991b1b;
+    --danger-soft: #fee2e2;
     --background: #f7f8f6;
     --foreground: #14231f;
     --card: #ffffff;
@@ -219,39 +238,4 @@
     --sidebar-accent-foreground: #14231f;
     --sidebar-border: #d5dbd7;
     --sidebar-ring: #0f6e56;
-}
-
-.dark {
-    --background: #0d1714;
-    --foreground: #f2f5f3;
-    --card: #14231f;
-    --card-foreground: #f2f5f3;
-    --popover: #14231f;
-    --popover-foreground: #f2f5f3;
-    --primary: #2eb892;
-    --primary-foreground: #091c16;
-    --secondary: #1d312b;
-    --secondary-foreground: #f2f5f3;
-    --muted: #1d312b;
-    --muted-foreground: #9eb0aa;
-    --accent: #183a30;
-    --accent-foreground: #d9efe7;
-    --destructive: #f87171;
-    --destructive-foreground: #1f0909;
-    --border: rgb(217 239 231 / 14%);
-    --input: rgb(217 239 231 / 18%);
-    --ring: #2eb892;
-    --chart-1: #2eb892;
-    --chart-2: #60a5fa;
-    --chart-3: #f59e0b;
-    --chart-4: #6e8e83;
-    --chart-5: #f87171;
-    --sidebar: #101d19;
-    --sidebar-foreground: #f2f5f3;
-    --sidebar-primary: #2eb892;
-    --sidebar-primary-foreground: #091c16;
-    --sidebar-accent: #1d312b;
-    --sidebar-accent-foreground: #f2f5f3;
-    --sidebar-border: rgb(217 239 231 / 14%);
-    --sidebar-ring: #2eb892;
 }

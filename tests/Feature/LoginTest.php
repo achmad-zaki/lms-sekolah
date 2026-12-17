@@ -20,15 +20,57 @@ test('guests are redirected to login when visiting protected routes', function (
     $this->get(route('admin.siswa.index'))->assertRedirect(route('login'));
 });
 
-test('first login requires a single use password link sent to the registered address', function () {
+test('first login redirects user with wajib_ganti_password to force password page until changed', function () {
+    $user = User::query()->create([
+        'nama' => 'Guru Baru',
+        'username' => 'guru-baru',
+        'role' => 'guru',
+        'password' => 'Temporary123!',
+        'email' => null,
+        'is_aktif' => true,
+        'wajib_ganti_password' => true,
+    ]);
+
+    $this->post(route('login.store'), ['username' => $user->username, 'password' => 'Temporary123!'])
+        ->assertRedirect(route('password.force'));
+
+    $this->assertAuthenticatedAs($user);
+    $this->get(route('dashboard'))->assertRedirect(route('password.force'));
+    $this->get(route('guru.dashboard'))->assertRedirect(route('password.force'));
+
+    $this->get(route('password.force'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/force-password')
+            ->where('username', 'guru-baru')
+        );
+
+    $this->put(route('password.force.update'), [
+        'password' => 'Temporary123!',
+        'password_confirmation' => 'Temporary123!',
+    ])->assertSessionHasErrors('password');
+
+    $this->put(route('password.force.update'), [
+        'password' => 'KataSandiBaru123!',
+        'password_confirmation' => 'KataSandiBaru123!',
+    ])->assertRedirect(route('dashboard'));
+
+    expect($user->fresh()->wajib_ganti_password)->toBeFalse();
+    $this->get(route('guru.dashboard'))->assertOk();
+});
+
+test('password reset via single use link sent to registered email clears wajib_ganti_password', function () {
     Notification::fake();
     $user = User::query()->create([
-        'nama' => 'Guru Baru', 'username' => 'guru-baru', 'role' => 'guru',
-        'password' => 'Temporary123!', 'email' => 'Guru@example.org',
-        'is_aktif' => true, 'wajib_ganti_password' => true,
+        'nama' => 'Guru Email',
+        'username' => 'guru-email',
+        'role' => 'guru',
+        'password' => 'Temporary123!',
+        'email' => 'Guru@example.org',
+        'is_aktif' => true,
+        'wajib_ganti_password' => true,
     ]);
-    $this->post(route('login.store'), ['username' => $user->username, 'password' => 'Temporary123!'])
-        ->assertSessionHasErrors('username');
+
     $this->get(route('password.request'))->assertInertia(fn (Assert $page) => $page->component('auth/password'));
     $this->post(route('password.email'), ['email' => 'unknown@example.org'])->assertSessionHas('status');
     $this->post(route('password.email'), ['email' => 'guru@example.org'])->assertSessionHas('status');

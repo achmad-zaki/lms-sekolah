@@ -1,6 +1,11 @@
 import { router } from '@inertiajs/react';
+import { RiKey2Line } from '@remixicon/react';
 import { useState } from 'react';
-import { update as updateStatus } from '@/actions/App/Http/Controllers/Admin/SiswaController';
+import {
+    resetPassword as resetStudentPassword,
+    update as updateStatus,
+} from '@/actions/App/Http/Controllers/Admin/SiswaController';
+import { ResetAccountPasswordModal } from '@/components/lms/reset-account-password-modal';
 import { StatusBadge } from '@/components/lms/status-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,6 +29,7 @@ export function StudentDetailModal({
     onClose,
 }: StudentDetailModalProps) {
     const [submitting, setSubmitting] = useState(false);
+    const [resetTarget, setResetTarget] = useState<StudentRow | null>(null);
 
     const handleStatusUpdate = (nextStatus: StudentStatusValue) => {
         if (!student) {
@@ -45,6 +51,7 @@ export function StudentDetailModal({
     };
 
     return (
+        <>
         <Dialog
             open={Boolean(student)}
             onOpenChange={(isOpen) => {
@@ -102,7 +109,7 @@ export function StudentDetailModal({
                                         )}
                                     </dd>
                                 </div>
-                                <div className="col-span-2 rounded-xl bg-shell p-3">
+                                <div className="rounded-xl bg-shell p-3">
                                     <dt className="text-xs font-medium text-ink-muted">
                                         Jenis Kelamin
                                     </dt>
@@ -111,6 +118,15 @@ export function StudentDetailModal({
                                             (student.gender === 'P'
                                                 ? 'Perempuan'
                                                 : 'Laki-laki')}
+                                    </dd>
+                                </div>
+                                <div className="rounded-xl bg-shell p-3">
+                                    <dt className="text-xs font-medium text-ink-muted">
+                                        Username Login
+                                    </dt>
+                                    <dd className="mt-1 font-mono text-xs font-semibold text-ink">
+                                        {student.username ??
+                                            student.student_number}
                                     </dd>
                                 </div>
                             </dl>
@@ -125,13 +141,27 @@ export function StudentDetailModal({
                             )}
                         </div>
 
-                        <DialogFooter className="shrink-0 bg-popover px-6 py-4">
+                        <DialogFooter className="shrink-0 flex-wrap gap-2 bg-popover px-6 py-4">
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={onClose}
                             >
                                 Tutup
+                            </Button>
+
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                disabled={submitting}
+                                onClick={() => {
+                                    const current = student;
+                                    onClose();
+                                    setResetTarget(current);
+                                }}
+                            >
+                                <RiKey2Line data-icon="inline-start" />
+                                Reset Kata Sandi
                             </Button>
 
                             {student.status !== 'aktif' ? (
@@ -163,5 +193,16 @@ export function StudentDetailModal({
                 )}
             </DialogContent>
         </Dialog>
+
+        <ResetAccountPasswordModal
+            open={Boolean(resetTarget)}
+            targetName={resetTarget?.name ?? ''}
+            username={resetTarget?.username ?? resetTarget?.student_number}
+            actionUrl={
+                resetTarget ? resetStudentPassword.url(resetTarget.id) : null
+            }
+            onClose={() => setResetTarget(null)}
+        />
+        </>
     );
 }

@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Http\Responses\LoginResponse;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -14,6 +15,7 @@ use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Responses\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\LoginRateLimiter;
@@ -27,6 +29,7 @@ class FortifyServiceProvider extends ServiceProvider
     {
         $this->app->bind(FailedPasswordResetLinkRequestResponse::class,
             fn () => new SuccessfulPasswordResetLinkRequestResponse(Password::RESET_LINK_SENT));
+        $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
     }
 
     /**
@@ -60,7 +63,7 @@ class FortifyServiceProvider extends ServiceProvider
                 ->orWhere('email', mb_strtolower($login))
                 ->first();
 
-            if ($user === null || ! $user->canAccessPortal() || ! Hash::check($password, $user->password)) {
+            if ($user === null || ! $user->canLogin() || ! Hash::check($password, $user->password)) {
                 return null;
             }
 

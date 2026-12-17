@@ -22,6 +22,7 @@ class Tugas extends Model
         'nilai_maksimal',
         'batas_pengumpulan',
         'izinkan_terlambat',
+        'izinkan_pengumpulan_ulang',
         'is_dipublikasikan',
     ];
 
@@ -35,6 +36,7 @@ class Tugas extends Model
             'nilai_maksimal' => 'integer',
             'batas_pengumpulan' => 'datetime',
             'izinkan_terlambat' => 'boolean',
+            'izinkan_pengumpulan_ulang' => 'boolean',
             'is_dipublikasikan' => 'boolean',
         ];
     }

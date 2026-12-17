@@ -1,7 +1,9 @@
 import { Head, Link } from '@inertiajs/react';
+import { StudentDashboard } from '@/components/portal/student-dashboard';
 import { logout } from '@/routes';
 import { show as guruClass } from '@/routes/guru/kelas';
 import { show as siswaClass } from '@/routes/siswa/kelas';
+import type { StudentDashboardData } from '@/types';
 
 export interface Teaching {
     id: number;
@@ -14,6 +16,7 @@ export default function Portal({
     role,
     classes,
     announcements,
+    studentDashboard = null,
 }: {
     role: 'guru' | 'siswa';
     classes: (Teaching & {
@@ -25,7 +28,12 @@ export default function Portal({
         }[];
     })[];
     announcements: { id: number; judul: string; isi: string }[];
+    studentDashboard?: StudentDashboardData | null;
 }) {
+    if (role === 'siswa' && studentDashboard) {
+        return <StudentDashboard dashboard={studentDashboard} />;
+    }
+
     const title = role === 'guru' ? 'Portal Guru' : 'Portal Siswa';
     const classroom = role === 'guru' ? guruClass : siswaClass;
 

@@ -103,4 +103,12 @@ class Siswa extends Model
     {
         return $this->hasMany(PengerjaanKuis::class, 'siswa_id');
     }
+
+    /**
+     * @return HasMany<ProgresMateri, $this>
+     */
+    public function progresMateri(): HasMany
+    {
+        return $this->hasMany(ProgresMateri::class, 'siswa_id');
+    }
 }

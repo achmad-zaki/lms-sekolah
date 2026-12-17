@@ -194,3 +194,59 @@ test('admin siswa validates duplicate username, inactive semester class, and blo
 
     expect(Siswa::query()->whereKey($student->id)->exists())->toBeTrue();
 });
+
+test('admin can create student without email, reset password, and student can log in', function () {
+    $this->seed(LmsDataSeeder::class);
+    $admin = User::query()->where('role', 'admin')->firstOrFail();
+    $activeClass = Kelas::query()->aktifDiSemesterAktif()->firstOrFail();
+
+    $response = $this->actingAs($admin)->post(route('admin.siswa.store'), [
+        'student_number' => '202688001',
+        'name' => 'Bagus Tanpa Email',
+        'gender' => 'L',
+        'school_class_id' => $activeClass->id,
+        'status' => SiswaStatus::Aktif->value,
+        'enrolled_at' => now()->toDateString(),
+        'password' => 'SiswaAwal123!',
+    ]);
+
+    $response->assertRedirect()->assertSessionHas('success')->assertSessionHas('credential');
+    $credential = session('credential');
+    expect($credential['username'])->toBe('202688001')
+        ->and($credential['password'])->toBe('SiswaAwal123!')
+        ->and($credential['role'])->toBe('siswa');
+
+    $student = Siswa::query()->with('user')->where('nis', '202688001')->firstOrFail();
+    expect($student->user)->not->toBeNull()
+        ->and($student->user->email)->toBeNull()
+        ->and($student->user->wajib_ganti_password)->toBeTrue();
+
+    $this->post(route('logout'));
+
+    $this->post(route('login.store'), [
+        'username' => '202688001',
+        'password' => 'SiswaAwal123!',
+    ])->assertRedirect(route('password.force'));
+
+    $this->put(route('password.force.update'), [
+        'password' => 'SiswaBaru999!',
+        'password_confirmation' => 'SiswaBaru999!',
+    ])->assertRedirect(route('dashboard'));
+
+    $this->get(route('siswa.dashboard'))->assertOk();
+
+    $this->post(route('logout'));
+    $this->actingAs($admin)->post(route('admin.siswa.reset-password', $student->id))
+        ->assertRedirect()
+        ->assertSessionHas('success')
+        ->assertSessionHas('credential');
+
+    $resetCredential = session('credential');
+    expect($student->user->fresh()->wajib_ganti_password)->toBeTrue();
+
+    $this->post(route('logout'));
+    $this->post(route('login.store'), [
+        'username' => $resetCredential['username'],
+        'password' => $resetCredential['password'],
+    ])->assertRedirect(route('password.force'));
+});

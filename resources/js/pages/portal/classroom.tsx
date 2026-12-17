@@ -1,5 +1,9 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import {
+    StudentClassroom,
+    type StudentClassroomProps,
+} from '@/components/portal/student-classroom';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -174,6 +178,26 @@ export default function Classroom({
     }[];
 }) {
     const teacher = role === 'guru';
+    if (!teacher) {
+        return (
+            <StudentClassroom
+                classroom={
+                    classroom as unknown as StudentClassroomProps['classroom']
+                }
+                materials={
+                    materials as unknown as StudentClassroomProps['materials']
+                }
+                tasks={tasks as unknown as StudentClassroomProps['tasks']}
+                quizzes={
+                    quizzes as unknown as StudentClassroomProps['quizzes']
+                }
+                attendance={
+                    attendance as unknown as StudentClassroomProps['attendance']
+                }
+            />
+        );
+    }
+
     const home = teacher ? guruDashboard : siswaDashboard;
     const title = `${classroom.mataPelajaran.nama_mapel} · ${classroom.kelas.nama_kelas}`;
     const { flash } = usePage().props;

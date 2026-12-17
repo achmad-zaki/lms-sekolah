@@ -51,6 +51,7 @@ class StoreGuruRequest extends FormRequest
             'alamat' => ['nullable', 'string', 'max:500'],
             'status_kepegawaian' => ['required', Rule::enum(StatusKepegawaian::class)],
             'is_aktif' => ['required', 'boolean'],
+            'password' => ['nullable', 'string', 'min:8', 'max:255'],
         ];
     }
 
@@ -69,6 +70,7 @@ class StoreGuruRequest extends FormRequest
             'email.unique' => 'Alamat email tersebut sudah digunakan.',
             'status_kepegawaian.required' => 'Status kepegawaian wajib dipilih.',
             'is_aktif.required' => 'Status keaktifan wajib dipilih.',
+            'password.min' => 'Kata sandi awal minimal 8 karakter.',
         ];
     }
 }

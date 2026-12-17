@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Materi extends Model
 {
@@ -42,5 +43,13 @@ class Materi extends Model
     public function pengajaran(): BelongsTo
     {
         return $this->belongsTo(Pengajaran::class, 'pengajaran_id');
+    }
+
+    /**
+     * @return HasMany<ProgresMateri, $this>
+     */
+    public function progresMateri(): HasMany
+    {
+        return $this->hasMany(ProgresMateri::class, 'materi_id');
     }
 }

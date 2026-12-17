@@ -47,6 +47,7 @@ class StoreStudentRequest extends FormRequest
             ],
             'status' => ['required', Rule::enum(SiswaStatus::class)],
             'enrolled_at' => ['required', 'date'],
+            'password' => ['nullable', 'string', 'min:8', 'max:255'],
         ];
     }
 
@@ -67,6 +68,7 @@ class StoreStudentRequest extends FormRequest
             'school_class_id.exists' => 'Kelas yang dipilih tidak ditemukan.',
             'status.required' => 'Status siswa wajib dipilih.',
             'enrolled_at.required' => 'Tanggal pendaftaran wajib diisi.',
+            'password.min' => 'Kata sandi awal minimal 8 karakter.',
         ];
     }
 }

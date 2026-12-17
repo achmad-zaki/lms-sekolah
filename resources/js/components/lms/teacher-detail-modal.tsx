@@ -1,6 +1,11 @@
 import { router } from '@inertiajs/react';
+import { RiKey2Line } from '@remixicon/react';
 import { useState } from 'react';
-import { update as updateGuru } from '@/actions/App/Http/Controllers/Admin/GuruController';
+import {
+    resetPassword as resetTeacherPassword,
+    update as updateGuru,
+} from '@/actions/App/Http/Controllers/Admin/GuruController';
+import { ResetAccountPasswordModal } from '@/components/lms/reset-account-password-modal';
 import { StatusBadge } from '@/components/lms/status-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,6 +28,7 @@ export function TeacherDetailModal({
     onClose,
 }: TeacherDetailModalProps) {
     const [submitting, setSubmitting] = useState(false);
+    const [resetTarget, setResetTarget] = useState<TeacherRow | null>(null);
 
     const handleStatusToggle = (nextActive: boolean) => {
         if (!teacher) {
@@ -44,6 +50,7 @@ export function TeacherDetailModal({
     };
 
     return (
+        <>
         <Dialog
             open={Boolean(teacher)}
             onOpenChange={(isOpen) => {
@@ -123,6 +130,16 @@ export function TeacherDetailModal({
                                         {teacher.no_telepon || '-'}
                                     </dd>
                                 </div>
+                                <div className="col-span-2 rounded-xl bg-shell p-3">
+                                    <dt className="text-xs font-medium text-ink-muted">
+                                        Username Login
+                                    </dt>
+                                    <dd className="mt-1 font-mono text-xs font-semibold text-ink">
+                                        {teacher.username ??
+                                            teacher.nip ??
+                                            'Belum tersedia'}
+                                    </dd>
+                                </div>
                             </dl>
 
                             {teacher.email && (
@@ -144,13 +161,27 @@ export function TeacherDetailModal({
                             )}
                         </div>
 
-                        <DialogFooter className="shrink-0 bg-popover px-6 py-4">
+                        <DialogFooter className="shrink-0 flex-wrap gap-2 bg-popover px-6 py-4">
                             <Button
                                 type="button"
                                 variant="outline"
                                 onClick={onClose}
                             >
                                 Tutup
+                            </Button>
+
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                disabled={submitting}
+                                onClick={() => {
+                                    const current = teacher;
+                                    onClose();
+                                    setResetTarget(current);
+                                }}
+                            >
+                                <RiKey2Line data-icon="inline-start" />
+                                Reset Kata Sandi
                             </Button>
 
                             {!teacher.is_aktif ? (
@@ -180,5 +211,16 @@ export function TeacherDetailModal({
                 )}
             </DialogContent>
         </Dialog>
+
+        <ResetAccountPasswordModal
+            open={Boolean(resetTarget)}
+            targetName={resetTarget?.nama_lengkap ?? ''}
+            username={resetTarget?.username ?? resetTarget?.nip}
+            actionUrl={
+                resetTarget ? resetTeacherPassword.url(resetTarget.id) : null
+            }
+            onClose={() => setResetTarget(null)}
+        />
+        </>
     );
 }

@@ -5,13 +5,18 @@ import {
     RiCloseLine,
     RiDeleteBinLine,
     RiEditLine,
+    RiKey2Line,
     RiSearchLine,
     RiUserStarLine,
     RiUserUnfollowLine,
 } from '@remixicon/react';
 import { useState } from 'react';
-import { destroy as destroyGuru } from '@/actions/App/Http/Controllers/Admin/GuruController';
+import {
+    destroy as destroyGuru,
+    resetPassword as resetTeacherPassword,
+} from '@/actions/App/Http/Controllers/Admin/GuruController';
 import { CreateTeacherModal } from '@/components/lms/create-teacher-modal';
+import { ResetAccountPasswordModal } from '@/components/lms/reset-account-password-modal';
 import { StatusBadge } from '@/components/lms/status-badge';
 import { TeacherDetailModal } from '@/components/lms/teacher-detail-modal';
 import { Button } from '@/components/ui/button';
@@ -131,6 +136,8 @@ export default function TeachersIndex({
     const [selectedTeacher, setSelectedTeacher] = useState<TeacherRow | null>(
         null,
     );
+    const [resettingTeacher, setResettingTeacher] =
+        useState<TeacherRow | null>(null);
 
     const buildFilterQuery = (next: {
         search?: string;
@@ -506,9 +513,11 @@ export default function TeachersIndex({
                                                     <div className="font-semibold text-foreground">
                                                         {teacher.nama_lengkap}
                                                     </div>
-                                                    {teacher.email && (
+                                                    {(teacher.email ||
+                                                        teacher.username) && (
                                                         <div className="text-xs text-muted-foreground">
-                                                            {teacher.email}
+                                                            {teacher.email ||
+                                                                `Username: ${teacher.username}`}
                                                         </div>
                                                     )}
                                                 </TableCell>
@@ -546,6 +555,20 @@ export default function TeachersIndex({
                                                             }
                                                         >
                                                             Detail
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="icon-sm"
+                                                            aria-label={`Reset kata sandi ${teacher.nama_lengkap}`}
+                                                            title={`Reset kata sandi ${teacher.nama_lengkap}`}
+                                                            onClick={() =>
+                                                                setResettingTeacher(
+                                                                    teacher,
+                                                                )
+                                                            }
+                                                        >
+                                                            <RiKey2Line />
                                                         </Button>
                                                         <Button
                                                             type="button"
@@ -791,6 +814,20 @@ export default function TeachersIndex({
             <TeacherDetailModal
                 teacher={selectedTeacher}
                 onClose={() => setSelectedTeacher(null)}
+            />
+
+            <ResetAccountPasswordModal
+                open={Boolean(resettingTeacher)}
+                targetName={resettingTeacher?.nama_lengkap ?? ''}
+                username={
+                    resettingTeacher?.username ?? resettingTeacher?.nip
+                }
+                actionUrl={
+                    resettingTeacher
+                        ? resetTeacherPassword.url(resettingTeacher.id)
+                        : null
+                }
+                onClose={() => setResettingTeacher(null)}
             />
 
             <Dialog

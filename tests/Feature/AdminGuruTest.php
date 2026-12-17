@@ -99,3 +99,53 @@ test('admin guru validates duplicate nip and email and blocks deleting teacher w
 
     expect(Guru::query()->whereKey($existingGuru->id)->exists())->toBeTrue();
 });
+
+test('admin can create teacher without nip and email, reset password, and teacher can log in', function () {
+    $this->seed(LmsDataSeeder::class);
+    $admin = User::query()->where('role', 'admin')->firstOrFail();
+
+    $response = $this->actingAs($admin)->post(route('admin.guru.store'), [
+        'nama_lengkap' => 'Rina Melati, S.Pd',
+        'jenis_kelamin' => 'P',
+        'status_kepegawaian' => StatusKepegawaian::Honorer->value,
+        'is_aktif' => true,
+    ]);
+
+    $response->assertRedirect()->assertSessionHas('success')->assertSessionHas('credential');
+    $credential = session('credential');
+    expect($credential['username'])->toStartWith('rina.melati')
+        ->and($credential['password'])->toBeString()->not->toBeEmpty()
+        ->and($credential['role'])->toBe('guru');
+
+    $guru = Guru::query()->with('user')->where('nama_lengkap', 'Rina Melati, S.Pd')->firstOrFail();
+    expect($guru->user)->not->toBeNull()
+        ->and($guru->user->email)->toBeNull()
+        ->and($guru->user->wajib_ganti_password)->toBeTrue();
+
+    $this->post(route('logout'));
+
+    $this->post(route('login.store'), [
+        'username' => $credential['username'],
+        'password' => $credential['password'],
+    ])->assertRedirect(route('password.force'));
+
+    $this->put(route('password.force.update'), [
+        'password' => 'GuruBaru999!',
+        'password_confirmation' => 'GuruBaru999!',
+    ])->assertRedirect(route('dashboard'));
+
+    $this->get(route('guru.dashboard'))->assertOk();
+
+    $this->post(route('logout'));
+    $this->actingAs($admin)->post(route('admin.guru.reset-password', $guru->id), [
+        'password' => 'ResetGuru123!',
+    ])->assertRedirect()->assertSessionHas('success')->assertSessionHas('credential');
+
+    expect($guru->user->fresh()->wajib_ganti_password)->toBeTrue();
+
+    $this->post(route('logout'));
+    $this->post(route('login.store'), [
+        'username' => $credential['username'],
+        'password' => 'ResetGuru123!',
+    ])->assertRedirect(route('password.force'));
+});

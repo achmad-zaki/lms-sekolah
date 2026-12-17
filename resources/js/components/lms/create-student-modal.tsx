@@ -1,11 +1,17 @@
 import { useForm } from '@inertiajs/react';
-import { RiCalendarLine } from '@remixicon/react';
+import {
+    RiCalendarLine,
+    RiEyeCloseLine,
+    RiEyeLine,
+    RiRefreshLine,
+} from '@remixicon/react';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 import {
     store as storeStudent,
     update as updateStudent,
 } from '@/actions/App/Http/Controllers/Admin/SiswaController';
+import { generateRandomPassword } from '@/components/lms/reset-account-password-modal';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -23,6 +29,12 @@ import {
     FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import {
+    InputGroup,
+    InputGroupAddon,
+    InputGroupButton,
+    InputGroupInput,
+} from '@/components/ui/input-group';
 import {
     Popover,
     PopoverContent,
@@ -60,6 +72,7 @@ interface StudentFormData {
     email: string;
     school_class_id: string;
     status: string;
+    password: string;
 }
 
 export function CreateStudentModal({
@@ -71,6 +84,7 @@ export function CreateStudentModal({
     const isEditing = Boolean(student);
     const todayIso = new Date().toISOString().slice(0, 10);
     const [datePickerOpen, setDatePickerOpen] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
     const defaultClassId = student?.school_class_id
         ? String(student.school_class_id)
         : '';
@@ -92,6 +106,7 @@ export function CreateStudentModal({
         email: student?.email ?? '',
         school_class_id: defaultClassId,
         status: student?.status ?? 'aktif',
+        password: '',
     });
 
     useEffect(() => {
@@ -109,7 +124,9 @@ export function CreateStudentModal({
                 ? String(student.school_class_id)
                 : '',
             status: student?.status ?? 'aktif',
+            password: '',
         });
+        setShowPassword(false);
         clearErrors();
     }, [open, student, classes, todayIso, setData, clearErrors]);
 
@@ -437,6 +454,89 @@ export function CreateStudentModal({
                                     )}
                                 </Field>
                             </div>
+
+                            {!isEditing && (
+                                <Field data-invalid={Boolean(errors.password)}>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <FieldLabel htmlFor="create-student-password">
+                                            Kata Sandi Awal (opsional)
+                                        </FieldLabel>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-7 px-2 text-xs"
+                                            onClick={() => {
+                                                setData(
+                                                    'password',
+                                                    generateRandomPassword(),
+                                                );
+                                                setShowPassword(true);
+                                                clearErrors('password');
+                                            }}
+                                        >
+                                            <RiRefreshLine data-icon="inline-start" />
+                                            Buat Acak
+                                        </Button>
+                                    </div>
+                                    <InputGroup>
+                                        <InputGroupInput
+                                            id="create-student-password"
+                                            name="password"
+                                            type={
+                                                showPassword
+                                                    ? 'text'
+                                                    : 'password'
+                                            }
+                                            autoComplete="new-password"
+                                            value={data.password}
+                                            onChange={(event) => {
+                                                setData(
+                                                    'password',
+                                                    event.target.value,
+                                                );
+                                                clearErrors('password');
+                                            }}
+                                            placeholder="Kosongkan untuk buat acak otomatis"
+                                            aria-invalid={Boolean(
+                                                errors.password,
+                                            )}
+                                        />
+                                        <InputGroupAddon align="inline-end">
+                                            <InputGroupButton
+                                                size="icon-xs"
+                                                onClick={() =>
+                                                    setShowPassword(
+                                                        (prev) => !prev,
+                                                    )
+                                                }
+                                                aria-pressed={showPassword}
+                                                aria-label={
+                                                    showPassword
+                                                        ? 'Sembunyikan kata sandi'
+                                                        : 'Tampilkan kata sandi'
+                                                }
+                                            >
+                                                {showPassword ? (
+                                                    <RiEyeCloseLine />
+                                                ) : (
+                                                    <RiEyeLine />
+                                                )}
+                                            </InputGroupButton>
+                                        </InputGroupAddon>
+                                    </InputGroup>
+                                    <p className="text-xs text-ink-muted">
+                                        Akun siswa login menggunakan NIS.
+                                        Kosongkan untuk kata sandi acak
+                                        otomatis, atau isi minimal 8 karakter.
+                                    </p>
+                                    {errors.password && (
+                                        <FieldError>
+                                            {errors.password}
+                                        </FieldError>
+                                    )}
+                                </Field>
+                            )}
                         </FieldGroup>
                     </div>
 

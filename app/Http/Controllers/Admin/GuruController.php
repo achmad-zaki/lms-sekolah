@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\StatusKepegawaian;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ResetUserPasswordRequest;
 use App\Http\Requests\StoreGuruRequest;
 use App\Http\Requests\UpdateGuruRequest;
 use App\Models\Guru;
@@ -65,6 +66,8 @@ class GuruController extends Controller
                     'id' => $guru->id,
                     'nip' => $guru->nip,
                     'nuptk' => $guru->nuptk,
+                    'username' => $guru->user?->username,
+                    'has_account' => $guru->user !== null,
                     'nama_lengkap' => $guru->nama_lengkap,
                     'jenis_kelamin' => $guru->jenis_kelamin,
                     'jenis_kelamin_label' => $guru->jenis_kelamin === 'P' ? 'Perempuan' : 'Laki-laki',
@@ -117,6 +120,8 @@ class GuruController extends Controller
         $alamat = $this->nullableTrimmed($request, 'alamat');
         $statusKepegawaian = StatusKepegawaian::from($request->string('status_kepegawaian')->toString())->value;
         $isAktif = $request->boolean('is_aktif');
+        $rawPassword = $request->filled('password') ? $request->string('password')->toString() : Str::password(12);
+        $username = $nip ?? $this->generateUniqueUsername($email, $namaLengkap);
 
         $guru = DB::transaction(function () use (
             $nip,
@@ -130,24 +135,21 @@ class GuruController extends Controller
             $alamat,
             $statusKepegawaian,
             $isAktif,
+            $rawPassword,
+            $username,
         ): Guru {
-            $user = null;
-
-            if ($email !== null) {
-                $username = $nip ?? $this->generateUniqueUsername($email);
-                $user = User::query()->create([
-                    'nama' => $namaLengkap,
-                    'username' => $username,
-                    'email' => $email,
-                    'password' => Str::random(64),
-                    'role' => 'guru',
-                    'is_aktif' => $isAktif,
-                    'wajib_ganti_password' => true,
-                ]);
-            }
+            $user = User::query()->create([
+                'nama' => $namaLengkap,
+                'username' => $username,
+                'email' => $email,
+                'password' => $rawPassword,
+                'role' => 'guru',
+                'is_aktif' => $isAktif,
+                'wajib_ganti_password' => true,
+            ]);
 
             return Guru::query()->create([
-                'user_id' => $user?->id,
+                'user_id' => $user->id,
                 'nip' => $nip,
                 'nuptk' => $nuptk,
                 'nama_lengkap' => $namaLengkap,
@@ -161,12 +163,22 @@ class GuruController extends Controller
             ]);
         });
 
-        return back()->with('success', "Data guru {$guru->nama_lengkap} berhasil disimpan.");
+        return back()
+            ->with('success', "Data guru {$guru->nama_lengkap} berhasil disimpan.")
+            ->with('credential', [
+                'nama' => $guru->nama_lengkap,
+                'username' => $username,
+                'password' => $rawPassword,
+                'role' => 'guru',
+            ]);
     }
 
     public function update(UpdateGuruRequest $request, Guru $guru): RedirectResponse
     {
-        DB::transaction(function () use ($request, $guru): void {
+        $createdCredential = null;
+
+        DB::transaction(function () use ($request, $guru, &$createdCredential): void {
+            $guru = Guru::query()->lockForUpdate()->findOrFail($guru->id);
             $updates = [
                 'is_aktif' => $request->boolean('is_aktif'),
             ];
@@ -209,38 +221,87 @@ class GuruController extends Controller
 
             $guru->update($updates);
 
-            if ($request->exists('email')) {
-                $email = $this->nullableTrimmed($request, 'email');
-                $user = $guru->user;
+            $user = $guru->user;
+            $email = $request->exists('email') ? $this->nullableTrimmed($request, 'email') : $user?->email;
 
-                if ($user !== null) {
-                    $user->update([
-                        'nama' => $guru->nama_lengkap,
-                        'username' => $guru->nip ?? $user->username,
-                        'email' => $email,
-                        'is_aktif' => $guru->is_aktif,
-                    ]);
-                } elseif ($email !== null) {
-                    $user = User::query()->create([
-                        'nama' => $guru->nama_lengkap,
-                        'username' => $guru->nip ?? $this->generateUniqueUsername($email),
-                        'email' => $email,
-                        'password' => Str::random(64),
-                        'role' => 'guru',
-                        'is_aktif' => $guru->is_aktif,
-                        'wajib_ganti_password' => true,
-                    ]);
-                    $guru->update(['user_id' => $user->id]);
-                }
-            } elseif ($guru->user !== null) {
-                $guru->user->update([
+            if ($user !== null) {
+                $user->update([
                     'nama' => $guru->nama_lengkap,
+                    'username' => $guru->nip ?? $user->username,
+                    'email' => $email,
                     'is_aktif' => $guru->is_aktif,
                 ]);
+            } else {
+                $rawPassword = Str::password(12);
+                $username = $guru->nip ?? $this->generateUniqueUsername($email, $guru->nama_lengkap);
+                $user = User::query()->create([
+                    'nama' => $guru->nama_lengkap,
+                    'username' => $username,
+                    'email' => $email,
+                    'password' => $rawPassword,
+                    'role' => 'guru',
+                    'is_aktif' => $guru->is_aktif,
+                    'wajib_ganti_password' => true,
+                ]);
+                $guru->update(['user_id' => $user->id]);
+                $createdCredential = [
+                    'nama' => $guru->nama_lengkap,
+                    'username' => $username,
+                    'password' => $rawPassword,
+                    'role' => 'guru',
+                ];
             }
         });
 
-        return back()->with('success', "Data guru {$guru->nama_lengkap} berhasil diperbarui.");
+        $redirect = back()->with('success', "Data guru {$guru->nama_lengkap} berhasil diperbarui.");
+
+        if ($createdCredential !== null) {
+            $redirect->with('credential', $createdCredential);
+        }
+
+        return $redirect;
+    }
+
+    public function resetPassword(ResetUserPasswordRequest $request, Guru $guru): RedirectResponse
+    {
+        $rawPassword = $request->filled('password') ? $request->string('password')->toString() : Str::password(12);
+
+        $user = DB::transaction(function () use ($guru, $rawPassword): User {
+            $guru = Guru::query()->lockForUpdate()->findOrFail($guru->id);
+            $user = $guru->user;
+
+            if ($user === null) {
+                $username = $guru->nip ?? $this->generateUniqueUsername(null, $guru->nama_lengkap);
+                $user = User::query()->create([
+                    'nama' => $guru->nama_lengkap,
+                    'username' => $username,
+                    'email' => null,
+                    'password' => $rawPassword,
+                    'role' => 'guru',
+                    'is_aktif' => $guru->is_aktif,
+                    'wajib_ganti_password' => true,
+                ]);
+                $guru->update(['user_id' => $user->id]);
+
+                return $user;
+            }
+
+            $user->forceFill([
+                'password' => $rawPassword,
+                'wajib_ganti_password' => true,
+            ])->save();
+
+            return $user;
+        });
+
+        return back()
+            ->with('success', "Kata sandi akun {$guru->nama_lengkap} berhasil diatur ulang.")
+            ->with('credential', [
+                'nama' => $guru->nama_lengkap,
+                'username' => $user->username,
+                'password' => $rawPassword,
+                'role' => 'guru',
+            ]);
     }
 
     public function destroy(Guru $guru): RedirectResponse
@@ -271,13 +332,15 @@ class GuruController extends Controller
         return $value === '' ? null : $value;
     }
 
-    private function generateUniqueUsername(string $email): string
+    private function generateUniqueUsername(?string $email, string $namaLengkap): string
     {
-        $base = Str::limit(Str::slug(Str::before($email, '@'), ''), 80, '');
-        $candidate = $base !== '' ? $base : 'guru';
+        $source = $email !== null ? Str::before($email, '@') : $namaLengkap;
+        $base = Str::limit(Str::slug($source, '.'), 80, '');
+        $prefix = $base !== '' ? $base : 'guru';
+        $candidate = $prefix;
 
         while (User::query()->where('username', $candidate)->exists()) {
-            $candidate = ($base !== '' ? $base : 'guru').'-'.Str::lower(Str::random(4));
+            $candidate = Str::limit($prefix, 75, '').'-'.Str::lower(Str::random(4));
         }
 
         return $candidate;

@@ -8,6 +8,7 @@ enum StatusAbsensi: string
     case Izin = 'izin';
     case Sakit = 'sakit';
     case Alpa = 'alpa';
+    case Terlambat = 'terlambat';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum StatusAbsensi: string
             self::Izin => 'Izin',
             self::Sakit => 'Sakit',
             self::Alpa => 'Alpa',
+            self::Terlambat => 'Terlambat',
         };
     }
 

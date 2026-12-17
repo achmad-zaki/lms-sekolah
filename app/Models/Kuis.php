@@ -16,6 +16,7 @@ class Kuis extends Model
     protected $fillable = [
         'pengajaran_id',
         'judul',
+        'kategori',
         'deskripsi',
         'durasi_menit',
         'waktu_mulai',

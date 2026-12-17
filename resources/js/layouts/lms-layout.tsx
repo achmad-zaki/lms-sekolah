@@ -1,3 +1,4 @@
+import { CredentialDialog } from '@/components/lms/credential-dialog';
 import { AlertIcon, CloseIcon, CollapseIcon } from '@/components/lms/icons';
 import {
     Breadcrumb,
@@ -188,6 +189,9 @@ export function LmsLayout({
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [dismissedFlash, setDismissedFlash] = useState<string | null>(null);
+    const [dismissedCredential, setDismissedCredential] = useState<string | null>(
+        null,
+    );
     const [networkError, setNetworkError] = useState<string | null>(null);
 
     const resolvedActiveNav = resolveActiveNavId(activeNav);
@@ -408,6 +412,13 @@ export function LmsLayout({
     const showFlash = Boolean(
         activeFlashText && activeFlashText !== dismissedFlash,
     );
+    const credentialKey = flash?.credential
+        ? `${flash.credential.role}:${flash.credential.username}:${flash.credential.password}`
+        : null;
+    const activeCredential =
+        flash?.credential && credentialKey !== dismissedCredential
+            ? flash.credential
+            : null;
 
     const renderNavList = (collapsed: boolean, onNavigate?: () => void) => (
         <nav
@@ -898,6 +909,15 @@ export function LmsLayout({
                     </main>
                 </div>
             </div>
+
+            <CredentialDialog
+                credential={activeCredential}
+                onClose={() => {
+                    if (credentialKey) {
+                        setDismissedCredential(credentialKey);
+                    }
+                }}
+            />
 
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
                 <SheetContent

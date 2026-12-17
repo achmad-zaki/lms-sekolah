@@ -15,10 +15,16 @@ class User extends Authenticatable
 
     protected $table = 'users';
 
+    public function canLogin(): bool
+    {
+        return $this->is_aktif
+            && ($this->role !== 'siswa' || ! $this->siswa()->where('status', '!=', SiswaStatus::Aktif->value)->exists())
+            && ($this->role !== 'guru' || ! $this->guru()->where('is_aktif', false)->exists());
+    }
+
     public function canAccessPortal(): bool
     {
-        return $this->is_aktif && ! $this->wajib_ganti_password
-            && ($this->role !== 'siswa' || ! $this->siswa()->where('status', '!=', SiswaStatus::Aktif->value)->exists());
+        return $this->canLogin() && ! $this->wajib_ganti_password;
     }
 
     /** @return Attribute<string|null, string|null> */
@@ -39,6 +45,8 @@ class User extends Authenticatable
         'foto_profil',
         'is_aktif',
         'wajib_ganti_password',
+        'preferensi_notifikasi',
+        'tema',
     ];
 
     /**
@@ -59,6 +67,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_aktif' => 'boolean',
             'wajib_ganti_password' => 'boolean',
+            'preferensi_notifikasi' => 'array',
         ];
     }
 
