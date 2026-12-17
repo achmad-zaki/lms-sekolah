@@ -88,19 +88,32 @@ test('student can access all 12 portal menu pages and interact with learning fea
     $this->actingAs($student->user);
 
     // 1. Dashboard & 2. Jadwal
-    $this->get(route('siswa.dashboard'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('portal/index'));
+    $this->get(route('siswa.dashboard'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('portal/index')
+            ->where('studentContext.unread_announcements', 1));
     $this->get(route('siswa.jadwal.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('siswa/jadwal')->has('schedule', 1));
 
     // 3. Pengumuman: list, mark read, download
-    $this->get(route('siswa.pengumuman.index'))
+    $unreadUrl = route('siswa.pengumuman.index', ['category' => 'belum_dibaca']);
+    $this->get($unreadUrl)
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('siswa/pengumuman')->where('announcements.0.is_read', false));
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('siswa/pengumuman')
+            ->where('filters.category', 'belum_dibaca')
+            ->where('announcements.0.id', $pengumuman->id)
+            ->where('announcements.0.is_read', false));
 
     $this->post(route('siswa.pengumuman.baca', $pengumuman))->assertRedirect();
     $this->get(route('siswa.pengumuman.index'))
         ->assertInertia(fn (Assert $page) => $page->where('announcements.0.is_read', true));
+    $this->get($unreadUrl)
+        ->assertInertia(fn (Assert $page) => $page->has('announcements', 0));
+    $this->get(route('siswa.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('studentContext.unread_announcements', 0));
     $this->get(route('siswa.pengumuman.lampiran', $pengumuman))->assertOk();
 
     // 4. Mata Pelajaran & 5. Materi Pembelajaran (toggle selesai)

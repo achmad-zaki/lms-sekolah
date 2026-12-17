@@ -9,7 +9,6 @@ import {
     RiMenuLine,
     RiSettings3Line,
     RiUser3Line,
-    RiUserLine,
 } from '@remixicon/react';
 import type { RemixiconComponentType } from '@remixicon/react';
 import type { ReactNode } from 'react';
@@ -119,6 +118,22 @@ export function StudentLayout({
         profile?.semester_label ||
         'Semester Aktif';
     const fotoUrl = studentContext?.foto_profil_url ?? null;
+    const studentAvatar = fotoUrl ? (
+        <img
+            src={fotoUrl}
+            alt=""
+            width={32}
+            height={32}
+            className="size-8 shrink-0 rounded-full object-cover"
+        />
+    ) : (
+        <span
+            aria-hidden="true"
+            className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-brand-hover"
+        >
+            {resolvedName.charAt(0).toUpperCase()}
+        </span>
+    );
     const unreadAnnouncements = studentContext?.unread_announcements ?? 0;
 
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -648,40 +663,24 @@ export function StudentLayout({
                                     aria-label="Menu akun siswa"
                                     className="h-auto min-h-11 w-auto gap-2 border border-border bg-card px-2.5 shadow-none hover:bg-canvas focus-visible:ring-brand data-[state=open]:bg-canvas"
                                 >
-                                    {fotoUrl ? (
-                                        <img
-                                            src={fotoUrl}
-                                            alt={resolvedName}
-                                            className="size-8 shrink-0 rounded-full object-cover"
-                                        />
-                                    ) : (
-                                        <span
-                                            aria-hidden="true"
-                                            className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-tint text-sm font-semibold text-brand-hover"
-                                        >
-                                            {resolvedName ? (
-                                                resolvedName
-                                                    .charAt(0)
-                                                    .toUpperCase()
-                                            ) : (
-                                                <RiUserLine />
-                                            )}
-                                        </span>
-                                    )}
-                                    <span className="hidden flex-col items-start text-left sm:flex">
-                                        <span className="max-w-36 truncate text-sm leading-tight font-medium text-ink">
-                                            {resolvedName}
-                                        </span>
-                                        <span className="text-[11px] leading-tight text-ink-muted tabular-nums">
-                                            NIS {resolvedNis}
-                                        </span>
+                                    {studentAvatar}
+                                    <span className="hidden max-w-36 truncate text-sm leading-tight font-medium text-ink sm:block">
+                                        {resolvedName}
                                     </span>
                                 </SelectTrigger>
 
                                 <SelectContent align="end" className="min-w-52">
                                     <SelectGroup>
-                                        <SelectLabel className="text-xs font-normal text-ink-muted">
-                                            {resolvedName} · NIS {resolvedNis}
+                                        <SelectLabel className="flex items-center gap-2 font-normal text-ink-muted">
+                                            {studentAvatar}
+                                            <span className="max-w-40 min-w-0 wrap-anywhere">
+                                                <span className="block text-sm font-medium text-ink">
+                                                    {resolvedName}
+                                                </span>
+                                                <span className="block tabular-nums">
+                                                    NIS {resolvedNis}
+                                                </span>
+                                            </span>
                                         </SelectLabel>
                                         <SelectItem value="profil">
                                             <RiUser3Line className="size-4" />

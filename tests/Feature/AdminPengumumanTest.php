@@ -33,12 +33,17 @@ test('admin pengumuman CRUD and filtering work end to end', function () {
 
     expect($pengumuman->pembuat_id)->toBe($admin->id);
     expect($pengumuman->is_disematkan)->toBeTrue();
+    $this->assertDatabaseHas('pengumuman', [
+        'id' => $pengumuman->id,
+        'tanggal_publikasi' => '2026-12-16 01:00:00',
+    ]);
 
     $this->get(route('admin.pengumuman.index', ['target_role' => TargetPengumuman::Siswa->value]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('announcements/index')
             ->has('announcements', 1)
+            ->where('announcements.0.tanggal_publikasi', '2026-12-16 08:00')
         );
 
     $this->patch(route('admin.pengumuman.update', $pengumuman->id), [
@@ -47,7 +52,7 @@ test('admin pengumuman CRUD and filtering work end to end', function () {
         'target_role' => TargetPengumuman::Semua->value,
         'kelas_id' => null,
         'is_disematkan' => false,
-        'tanggal_publikasi' => '2026-12-17 09:30',
+        'tanggal_publikasi' => '2026-12-17 00:30',
     ])->assertRedirect()->assertSessionHas('success');
 
     $updated = $pengumuman->fresh();
@@ -55,6 +60,10 @@ test('admin pengumuman CRUD and filtering work end to end', function () {
     expect($updated?->target_role)->toBe(TargetPengumuman::Semua->value);
     expect($updated?->kelas_id)->toBeNull();
     expect($updated?->is_disematkan)->toBeFalse();
+    $this->assertDatabaseHas('pengumuman', [
+        'id' => $pengumuman->id,
+        'tanggal_publikasi' => '2026-12-16 17:30:00',
+    ]);
 
     $this->delete(route('admin.pengumuman.destroy', $pengumuman->id))
         ->assertRedirect()

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\KelasSiswa;
+use App\Models\Pengajaran;
 use App\Models\Pengumuman;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -74,7 +75,7 @@ class HandleInertiaRequests extends Middleware
             ->whereIn('target_role', ['semua', 'siswa'])
             ->where(fn (Builder $q): Builder => $q
                 ->whereNull('kelas_id')
-                ->when($kelas !== null, fn (Builder $k): Builder => $k->orWhere('kelas_id', $kelas->id)))
+                ->orWhereIn('kelas_id', Pengajaran::query()->forPortal($user)->select('kelas_id')))
             ->whereDoesntHave('pembaca', fn (Builder $q): Builder => $q->where('user_id', $user->id))
             ->count();
 

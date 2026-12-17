@@ -76,9 +76,9 @@ class PengumumanController extends Controller
                     'target_role' => $pengumuman->target_role,
                     'target_label' => $targetEnum->label(),
                     'is_disematkan' => $pengumuman->is_disematkan,
-                    'tanggal_publikasi' => $pengumuman->tanggal_publikasi !== null
-                        ? CarbonImmutable::parse($pengumuman->tanggal_publikasi)->format('Y-m-d H:i')
-                        : null,
+                    'tanggal_publikasi' => $pengumuman->tanggal_publikasi
+                        ?->setTimezone('Asia/Jakarta')
+                        ->format('Y-m-d H:i'),
                 ];
             })
             ->all();
@@ -126,7 +126,7 @@ class PengumumanController extends Controller
             'target_role' => $validated['target_role'],
             'is_disematkan' => (bool) $validated['is_disematkan'],
             'tanggal_publikasi' => filled($validated['tanggal_publikasi'] ?? null)
-                ? $validated['tanggal_publikasi']
+                ? CarbonImmutable::parse($validated['tanggal_publikasi'], 'Asia/Jakarta')->utc()
                 : now(),
         ]);
 
@@ -144,7 +144,7 @@ class PengumumanController extends Controller
             'target_role' => $validated['target_role'],
             'is_disematkan' => (bool) $validated['is_disematkan'],
             'tanggal_publikasi' => filled($validated['tanggal_publikasi'] ?? null)
-                ? $validated['tanggal_publikasi']
+                ? CarbonImmutable::parse($validated['tanggal_publikasi'], 'Asia/Jakarta')->utc()
                 : null,
         ]);
 

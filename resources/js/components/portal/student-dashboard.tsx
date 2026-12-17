@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     RiArrowRightLine,
     RiAwardLine,
@@ -121,6 +121,8 @@ export function StudentDashboard({
 }: {
     dashboard: StudentDashboardData;
 }) {
+    const unreadAnnouncements =
+        usePage().props.studentContext?.unread_announcements ?? 0;
     const {
         profile,
         summary,
@@ -211,6 +213,26 @@ export function StudentDashboard({
                             </Link>
                         )}
                     </div>
+
+                    {unreadAnnouncements > 0 && (
+                        <div className="flex flex-col items-start gap-1 rounded-[20px] border border-border-subtle bg-brand-tint px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                            <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+                                <RiMegaphoneLine
+                                    className="size-5 shrink-0 text-brand-hover"
+                                    aria-hidden="true"
+                                />
+                                {unreadAnnouncements} pengumuman belum dibaca
+                            </p>
+                            <Link
+                                href={pengumumanIndex.url({
+                                    query: { category: 'belum_dibaca' },
+                                })}
+                                className="inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-brand-hover underline underline-offset-4 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-hover"
+                            >
+                                Lihat pengumuman belum dibaca
+                            </Link>
+                        </div>
+                    )}
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <article className="flex flex-col justify-between rounded-[20px] border border-brand/35 bg-brand-tint p-5">
