@@ -10,6 +10,7 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
+import { PortalEmptyState } from '@/components/portal/empty-state';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -272,9 +273,10 @@ export default function SiswaNilai({
                         Grafik Perkembangan Nilai
                     </h2>
                     {trend.length === 0 ? (
-                        <p className="mt-3 rounded-xl bg-shell p-4 text-sm text-ink-muted">
-                            Belum ada nilai untuk ditampilkan pada grafik.
-                        </p>
+                        <PortalEmptyState
+                            title="Belum ada nilai untuk ditampilkan pada grafik."
+                            description="Grafik perkembangan nilai akan tampil otomatis setelah tugas atau ujian dinilai."
+                        />
                     ) : (
                         <div className="mt-4 h-60 w-full">
                             <ResponsiveContainer width="100%" height="100%">
@@ -335,9 +337,10 @@ export default function SiswaNilai({
                             Rata-rata per Mata Pelajaran
                         </h2>
                         {subjectAverages.length === 0 ? (
-                            <p className="mt-3 text-sm text-ink-muted">
-                                Belum ada mata pelajaran.
-                            </p>
+                            <PortalEmptyState
+                                title="Belum ada mata pelajaran."
+                                description="Rata-rata nilai per mata pelajaran akan tampil di sini."
+                            />
                         ) : (
                             <ul className="mt-3 space-y-2.5">
                                 {subjectAverages.map((row) => (
@@ -377,9 +380,10 @@ export default function SiswaNilai({
                             Rincian Nilai Tugas, Kuis &amp; Ujian
                         </h2>
                         {items.length === 0 ? (
-                            <p className="mt-3 rounded-xl bg-shell p-4 text-sm text-ink-muted">
-                                Belum ada rincian nilai yang dipublikasikan.
-                            </p>
+                            <PortalEmptyState
+                                title="Belum ada rincian nilai yang dipublikasikan."
+                                description="Nilai tugas, kuis, dan ujian yang sudah dinilai guru akan muncul di sini."
+                            />
                         ) : (
                             <ul className="mt-3 space-y-2.5">
                                 {items.map((item) => (

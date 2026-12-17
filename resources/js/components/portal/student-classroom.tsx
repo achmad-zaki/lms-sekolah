@@ -5,6 +5,7 @@ import {
     RiPlayLine,
 } from '@remixicon/react';
 import { useState } from 'react';
+import { PortalEmptyState } from '@/components/portal/empty-state';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
@@ -220,9 +221,13 @@ export function StudentClassroom({
                 {activeTab === 'materi' && (
                     <section className="space-y-3">
                         {materials.length === 0 ? (
-                            <p className="rounded-2xl border border-border-subtle bg-card p-6 text-sm text-ink-muted">
-                                Belum ada materi yang diterbitkan.
-                            </p>
+                            <div className="rounded-2xl border border-border-subtle bg-card p-5">
+                                <PortalEmptyState
+                                    className="mt-0"
+                                    title="Belum ada materi yang diterbitkan."
+                                    description="Materi pembelajaran dari guru akan muncul di sini."
+                                />
+                            </div>
                         ) : (
                             materials.map((item) => (
                                 <article
@@ -282,9 +287,13 @@ export function StudentClassroom({
                 {activeTab === 'tugas' && (
                     <section className="space-y-3">
                         {tasks.length === 0 ? (
-                            <p className="rounded-2xl border border-border-subtle bg-card p-6 text-sm text-ink-muted">
-                                Belum ada tugas.
-                            </p>
+                            <div className="rounded-2xl border border-border-subtle bg-card p-5">
+                                <PortalEmptyState
+                                    className="mt-0"
+                                    title="Belum ada tugas."
+                                    description="Tugas dari guru untuk mata pelajaran ini akan muncul di sini."
+                                />
+                            </div>
                         ) : (
                             tasks.map((task) => {
                                 const submission = task.pengumpulan_tugas[0];
@@ -380,9 +389,13 @@ export function StudentClassroom({
                 {activeTab === 'ujian' && (
                     <section className="space-y-3">
                         {quizzes.length === 0 ? (
-                            <p className="rounded-2xl border border-border-subtle bg-card p-6 text-sm text-ink-muted">
-                                Belum ada kuis atau ujian.
-                            </p>
+                            <div className="rounded-2xl border border-border-subtle bg-card p-5">
+                                <PortalEmptyState
+                                    className="mt-0"
+                                    title="Belum ada kuis atau ujian."
+                                    description="Kuis dan ujian yang dipublikasikan guru akan muncul di sini."
+                                />
+                            </div>
                         ) : (
                             quizzes.map((quiz) => {
                                 const ongoing = quiz.pengerjaan_kuis.find(
@@ -438,10 +451,11 @@ export function StudentClassroom({
                 {activeTab === 'nilai' && (
                     <section className="rounded-2xl border border-border-subtle bg-card p-5">
                         {gradeRows.length === 0 ? (
-                            <p className="text-sm text-ink-muted">
-                                Belum ada nilai yang dipublikasikan pada mata
-                                pelajaran ini.
-                            </p>
+                            <PortalEmptyState
+                                className="mt-0"
+                                title="Belum ada nilai yang dipublikasikan."
+                                description="Nilai tugas, kuis, dan ujian pada mata pelajaran ini akan tampil di sini."
+                            />
                         ) : (
                             <ul className="space-y-2.5">
                                 {gradeRows.map((row) => (

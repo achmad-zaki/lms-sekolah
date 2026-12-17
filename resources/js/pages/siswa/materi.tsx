@@ -1,6 +1,5 @@
 import { Head, router } from '@inertiajs/react';
 import {
-    RiBook2Line,
     RiCheckboxCircleLine,
     RiDownloadLine,
     RiExternalLinkLine,
@@ -8,6 +7,7 @@ import {
 } from '@remixicon/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { PortalEmptyState } from '@/components/portal/empty-state';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -179,19 +179,10 @@ export default function SiswaMateri({
                     </div>
 
                     {materials.length === 0 ? (
-                        <div className="rounded-2xl bg-shell p-8 text-center">
-                            <RiBook2Line
-                                className="mx-auto size-8 text-ink-muted"
-                                aria-hidden="true"
-                            />
-                            <p className="mt-2 text-sm font-medium text-ink">
-                                Belum ada materi pembelajaran
-                            </p>
-                            <p className="mt-1 text-xs text-ink-muted">
-                                Materi yang dipublikasikan guru akan muncul di
-                                sini.
-                            </p>
-                        </div>
+                        <PortalEmptyState
+                            title="Belum ada materi pembelajaran."
+                            description="Materi yang dipublikasikan guru akan muncul di sini."
+                        />
                     ) : (
                         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
                             {materials.map((item) => (

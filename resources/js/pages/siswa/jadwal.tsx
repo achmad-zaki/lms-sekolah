@@ -6,6 +6,7 @@ import {
     RiUserLine,
 } from '@remixicon/react';
 import { useMemo, useState } from 'react';
+import { PortalEmptyState } from '@/components/portal/empty-state';
 import { StudentLayout } from '@/layouts/student-layout';
 import { cn } from '@/lib/utils';
 import { show as siswaClass } from '@/routes/siswa/kelas';
@@ -153,11 +154,10 @@ export default function SiswaJadwal({
                         </div>
 
                         {dailySlots.length === 0 ? (
-                            <p className="mt-4 rounded-xl bg-shell p-4 text-sm text-ink-muted">
-                                Tidak ada jadwal pelajaran pada hari{' '}
-                                {DAYS.find((d) => d.key === selectedDay)?.label}
-                                .
-                            </p>
+                            <PortalEmptyState
+                                title={`Tidak ada jadwal pelajaran pada hari ${DAYS.find((d) => d.key === selectedDay)?.label ?? ''}.`}
+                                description="Pilih hari lain atau lihat tampilan mingguan untuk seluruh jadwal."
+                            />
                         ) : (
                             <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
                                 {dailySlots.map((slot) => (
@@ -256,9 +256,11 @@ export default function SiswaJadwal({
                                     </div>
 
                                     {slots.length === 0 ? (
-                                        <p className="mt-3 text-xs text-ink-muted">
-                                            Tidak ada jadwal.
-                                        </p>
+                                        <PortalEmptyState
+                                            className="mt-3 py-6"
+                                            title="Tidak ada jadwal."
+                                            description="Belum ada mata pelajaran terjadwal pada hari ini."
+                                        />
                                     ) : (
                                         <ul className="mt-3 flex flex-col gap-2.5">
                                             {slots.map((slot) => (

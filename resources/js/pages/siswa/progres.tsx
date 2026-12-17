@@ -6,6 +6,7 @@ import {
     RiHistoryLine,
     RiTimerLine,
 } from '@remixicon/react';
+import { PortalEmptyState } from '@/components/portal/empty-state';
 import { StudentLayout } from '@/layouts/student-layout';
 import { show as siswaClass } from '@/routes/siswa/kelas';
 import { index as materiIndex } from '@/routes/siswa/materi';
@@ -139,9 +140,10 @@ export default function SiswaProgres({
                             Progres per Mata Pelajaran
                         </h2>
                         {bySubject.length === 0 ? (
-                            <p className="mt-3 text-sm text-ink-muted">
-                                Belum ada mata pelajaran aktif.
-                            </p>
+                            <PortalEmptyState
+                                title="Belum ada mata pelajaran aktif."
+                                description="Progres belajar tiap mata pelajaran akan tampil setelah Anda terdaftar di kelas aktif."
+                            />
                         ) : (
                             <ul className="mt-4 space-y-4">
                                 {bySubject.map((item) => (
@@ -198,9 +200,10 @@ export default function SiswaProgres({
                                 Riwayat Aktivitas
                             </h2>
                             {activities.length === 0 ? (
-                                <p className="mt-3 text-sm text-ink-muted">
-                                    Belum ada aktivitas pembelajaran tercatat.
-                                </p>
+                                <PortalEmptyState
+                                    title="Belum ada aktivitas pembelajaran tercatat."
+                                    description="Materi yang diselesaikan, tugas terkumpul, dan kuis akan tercatat di sini."
+                                />
                             ) : (
                                 <ul className="mt-3 space-y-2">
                                     {activities.map((act) => (
@@ -245,9 +248,10 @@ export default function SiswaProgres({
                                         </Link>
                                     </div>
                                     {pendingMaterials.length === 0 ? (
-                                        <p className="mt-1 text-xs text-ink-muted">
-                                            Semua materi sudah dipelajari.
-                                        </p>
+                                        <PortalEmptyState
+                                            className="mt-2 py-5"
+                                            title="Semua materi sudah dipelajari."
+                                        />
                                     ) : (
                                         <ul className="mt-1.5 space-y-1.5 text-xs">
                                             {pendingMaterials.map((m) => (
@@ -278,9 +282,10 @@ export default function SiswaProgres({
                                         </Link>
                                     </div>
                                     {pendingTasks.length === 0 ? (
-                                        <p className="mt-1 text-xs text-ink-muted">
-                                            Semua tugas sudah dikumpulkan.
-                                        </p>
+                                        <PortalEmptyState
+                                            className="mt-2 py-5"
+                                            title="Semua tugas sudah dikumpulkan."
+                                        />
                                     ) : (
                                         <ul className="mt-1.5 space-y-1.5 text-xs">
                                             {pendingTasks.map((t) => (

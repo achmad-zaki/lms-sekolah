@@ -1,25 +1,28 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
-    RiAwardLine,
-    RiBarChartLine,
-    RiBook2Line,
+    RiArrowRightSLine,
     RiBookOpenLine,
     RiCalendarScheduleLine,
-    RiCheckboxCircleLine,
     RiDashboard2Line,
-    RiFileList3Line,
+    RiGraduationCapLine,
     RiLogoutBoxRLine,
-    RiMegaphoneLine,
     RiMenuLine,
     RiSettings3Line,
-    RiTimerLine,
     RiUser3Line,
     RiUserLine,
 } from '@remixicon/react';
 import type { RemixiconComponentType } from '@remixicon/react';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { AlertIcon, CloseIcon, CollapseIcon } from '@/components/lms/icons';
+import {
+    Breadcrumb,
+    BreadcrumbItem,
+    BreadcrumbLink,
+    BreadcrumbList,
+    BreadcrumbPage,
+    BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -72,19 +75,22 @@ interface StudentNavItem {
     id: StudentNavId;
     label: string;
     href: string;
-    Icon: RemixiconComponentType;
     badge?: number;
 }
 
 interface StudentNavGroup {
     id: string;
     title: string;
+    Icon: RemixiconComponentType;
+    collapsible: boolean;
+    standalone?: boolean;
     items: StudentNavItem[];
 }
 
 interface StudentLayoutProps {
     title?: string;
     activeNav?: StudentNavId;
+    breadcrumbs?: { label: string; href?: string }[];
     profile?: StudentProfileSummary;
     headerAction?: ReactNode;
     children: ReactNode;
@@ -93,6 +99,7 @@ interface StudentLayoutProps {
 export function StudentLayout({
     title = 'Dashboard Siswa',
     activeNav = 'dashboard',
+    breadcrumbs,
     profile,
     headerAction,
     children,
@@ -123,29 +130,45 @@ export function StudentLayout({
     const showFlash = Boolean(
         activeFlashText && activeFlashText !== dismissedFlash,
     );
+    const resolvedBreadcrumbs =
+        breadcrumbs ??
+        (activeNav === 'dashboard'
+            ? [{ label: 'Portal Siswa' }, { label: title }]
+            : [
+                  { label: 'Dashboard', href: siswaDashboard.url() },
+                  { label: title },
+              ]);
 
     const navGroups: StudentNavGroup[] = [
         {
             id: 'utama',
-            title: 'Menu Utama',
+            title: 'Dashboard',
+            Icon: RiDashboard2Line,
+            collapsible: false,
+            standalone: true,
             items: [
                 {
                     id: 'dashboard',
                     label: 'Dashboard',
                     href: siswaDashboard.url(),
-                    Icon: RiDashboard2Line,
                 },
+            ],
+        },
+        {
+            id: 'menu-utama',
+            title: 'Informasi',
+            Icon: RiCalendarScheduleLine,
+            collapsible: true,
+            items: [
                 {
                     id: 'jadwal',
                     label: 'Jadwal Pelajaran',
                     href: jadwalIndex.url(),
-                    Icon: RiCalendarScheduleLine,
                 },
                 {
                     id: 'pengumuman',
                     label: 'Pengumuman',
                     href: pengumumanIndex.url(),
-                    Icon: RiMegaphoneLine,
                     badge:
                         unreadAnnouncements > 0
                             ? unreadAnnouncements
@@ -156,146 +179,290 @@ export function StudentLayout({
         {
             id: 'pembelajaran',
             title: 'Pembelajaran',
+            Icon: RiBookOpenLine,
+            collapsible: true,
             items: [
                 {
                     id: 'mata-pelajaran',
                     label: 'Mata Pelajaran',
                     href: mataPelajaranIndex.url(),
-                    Icon: RiBookOpenLine,
                 },
                 {
                     id: 'materi',
                     label: 'Materi Pembelajaran',
                     href: materiIndex.url(),
-                    Icon: RiBook2Line,
                 },
                 {
                     id: 'tugas',
                     label: 'Tugas',
                     href: tugasIndex.url(),
-                    Icon: RiFileList3Line,
                 },
                 {
                     id: 'kuis',
                     label: 'Kuis & Ujian',
                     href: kuisIndex.url(),
-                    Icon: RiTimerLine,
                 },
             ],
         },
         {
             id: 'akademik',
             title: 'Akademik',
+            Icon: RiGraduationCapLine,
+            collapsible: true,
             items: [
                 {
                     id: 'absensi',
                     label: 'Absensi',
                     href: absensiIndex.url(),
-                    Icon: RiCheckboxCircleLine,
                 },
                 {
                     id: 'nilai',
                     label: 'Nilai Akademik',
                     href: nilaiIndex.url(),
-                    Icon: RiAwardLine,
                 },
                 {
                     id: 'progres',
                     label: 'Progres Belajar',
                     href: progresIndex.url(),
-                    Icon: RiBarChartLine,
                 },
             ],
         },
         {
             id: 'akun',
             title: 'Akun',
+            Icon: RiSettings3Line,
+            collapsible: true,
             items: [
                 {
                     id: 'profil',
                     label: 'Profil Saya',
                     href: profilIndex.url(),
-                    Icon: RiUser3Line,
                 },
                 {
                     id: 'pengaturan',
                     label: 'Pengaturan',
                     href: pengaturanIndex.url(),
-                    Icon: RiSettings3Line,
                 },
             ],
         },
     ];
 
+    const [openGroupId, setOpenGroupId] = useState<string | null>(
+        () =>
+            navGroups.find(
+                (group) =>
+                    group.collapsible &&
+                    group.items.some((item) => item.id === activeNav),
+            )?.id ?? null,
+    );
+
+    const toggleGroup = (groupId: string) => {
+        setOpenGroupId((previousGroupId) =>
+            previousGroupId === groupId ? null : groupId,
+        );
+    };
+
     const renderNavList = (collapsed: boolean, onNavigate?: () => void) => (
         <nav
             aria-label="Navigasi portal siswa"
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-1.5"
         >
-            {navGroups.map((group) => (
-                <div key={group.id} className="flex flex-col gap-1">
-                    {!collapsed && (
-                        <p className="px-3 text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
-                            {group.title}
-                        </p>
-                    )}
-                    <ul className="flex flex-col gap-1">
-                        {group.items.map(({ id, label, href, Icon, badge }) => {
-                            const isActive = activeNav === id;
+            {navGroups.map((group) => {
+                const GroupIcon = group.Icon;
+                const hasActiveItem = group.items.some(
+                    (item) => item.id === activeNav,
+                );
+                const isGroupOpen =
+                    !group.collapsible || openGroupId === group.id;
+                const listId = `${onNavigate ? 'mobile' : 'desktop'}-student-sidebar-group-${group.id}`;
 
-                            return (
-                                <li key={id}>
-                                    <Link
-                                        href={href}
-                                        prefetch
-                                        title={collapsed ? label : undefined}
-                                        aria-current={
-                                            isActive ? 'page' : undefined
-                                        }
-                                        onClick={onNavigate}
-                                        className={cn(
-                                            'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-150',
-                                            collapsed &&
-                                                'justify-center px-2',
-                                            isActive
-                                                ? 'bg-brand text-white shadow-xs'
-                                                : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
-                                        )}
-                                    >
-                                        <Icon
-                                            aria-hidden="true"
-                                            className="size-5 shrink-0"
-                                        />
-                                        {!collapsed ? (
-                                            <>
-                                                <span className="flex-1 truncate">
-                                                    {label}
-                                                </span>
-                                                {badge !== undefined && (
-                                                    <span
+                if (collapsed) {
+                    const firstItem = group.items[0];
+                    if (!group.collapsible && firstItem) {
+                        return (
+                            <Link
+                                key={group.id}
+                                href={firstItem.href}
+                                prefetch
+                                title={firstItem.label}
+                                aria-current={
+                                    hasActiveItem ? 'page' : undefined
+                                }
+                                className={cn(
+                                    'flex min-h-11 items-center justify-center rounded-lg px-2 py-2 text-sm font-medium transition-colors duration-150',
+                                    hasActiveItem
+                                        ? 'bg-brand text-white shadow-xs'
+                                        : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
+                                )}
+                            >
+                                <GroupIcon
+                                    aria-hidden="true"
+                                    className="size-5 shrink-0"
+                                />
+                                <span className="sr-only">
+                                    {firstItem.label}
+                                </span>
+                            </Link>
+                        );
+                    }
+
+                    return (
+                        <button
+                            key={group.id}
+                            type="button"
+                            title={group.title}
+                            onClick={() => {
+                                setSidebarCollapsed(false);
+                                setOpenGroupId(group.id);
+                            }}
+                            className={cn(
+                                'flex min-h-11 items-center justify-center rounded-lg px-2 py-2 text-sm font-medium transition-colors duration-150',
+                                hasActiveItem
+                                    ? 'bg-brand-soft text-brand-hover'
+                                    : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
+                            )}
+                        >
+                            <GroupIcon
+                                aria-hidden="true"
+                                className="size-5 shrink-0"
+                            />
+                            <span className="sr-only">{group.title}</span>
+                        </button>
+                    );
+                }
+
+                if (group.standalone && group.items[0]) {
+                    const directItem = group.items[0];
+                    const isActive = directItem.id === activeNav;
+
+                    return (
+                        <Link
+                            key={group.id}
+                            href={directItem.href}
+                            prefetch
+                            onClick={onNavigate}
+                            aria-current={isActive ? 'page' : undefined}
+                            className={cn(
+                                'flex min-h-10 items-center gap-3 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors duration-150',
+                                isActive
+                                    ? 'bg-brand text-white shadow-xs'
+                                    : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
+                            )}
+                        >
+                            <GroupIcon
+                                aria-hidden="true"
+                                className="size-5 shrink-0"
+                            />
+                            <span className="flex-1 truncate">
+                                {directItem.label}
+                            </span>
+                        </Link>
+                    );
+                }
+
+                return (
+                    <div key={group.id} className="flex flex-col">
+                        <button
+                            type="button"
+                            onClick={() => toggleGroup(group.id)}
+                            aria-expanded={isGroupOpen}
+                            aria-controls={listId}
+                            className={cn(
+                                'flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3.5 py-2 text-left text-sm font-medium transition-colors duration-150',
+                                hasActiveItem
+                                    ? 'text-ink'
+                                    : 'text-ink-muted hover:bg-canvas hover:text-ink',
+                            )}
+                        >
+                            <span className="flex min-w-0 items-center gap-3">
+                                <GroupIcon
+                                    aria-hidden="true"
+                                    className="size-5 shrink-0"
+                                />
+                                <span className="truncate">{group.title}</span>
+                            </span>
+                            <RiArrowRightSLine
+                                aria-hidden="true"
+                                className={cn(
+                                    'size-4 shrink-0 opacity-75 transition-transform duration-200 motion-reduce:transition-none',
+                                    isGroupOpen && 'rotate-90',
+                                )}
+                            />
+                        </button>
+
+                        <div
+                            className={cn(
+                                'grid transition-[grid-template-rows] ease-out motion-reduce:transition-none',
+                                isGroupOpen
+                                    ? 'grid-rows-[1fr] duration-200'
+                                    : 'grid-rows-[0fr] duration-150',
+                            )}
+                        >
+                            <div className="min-h-0 overflow-hidden">
+                                <ul
+                                    id={listId}
+                                    inert={!isGroupOpen}
+                                    className="mt-1 ml-6 flex flex-col gap-1 pl-3"
+                                >
+                                    {group.items.map((item) => {
+                                        const isActive = item.id === activeNav;
+
+                                        return (
+                                            <li
+                                                key={item.id}
+                                                className="relative before:absolute before:-top-1 before:bottom-0 before:-left-3 before:border-l before:border-brand-bar-border after:absolute after:top-1/2 after:-left-3 after:w-3 after:border-t after:border-brand-bar-border first:before:top-0 last:before:bottom-1/2"
+                                            >
+                                                <Link
+                                                    href={item.href}
+                                                    prefetch
+                                                    onClick={onNavigate}
+                                                    aria-current={
+                                                        isActive
+                                                            ? 'page'
+                                                            : undefined
+                                                    }
+                                                    className={cn(
+                                                        'flex min-h-9 items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 focus-visible:-outline-offset-2 focus-visible:outline-current',
+                                                        isActive
+                                                            ? 'bg-brand text-white shadow-xs'
+                                                            : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
+                                                    )}
+                                                >
+                                                    <div
+                                                        aria-hidden="true"
                                                         className={cn(
-                                                            'rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums',
+                                                            'size-1.5 shrink-0 rounded-full',
                                                             isActive
-                                                                ? 'bg-white/20 text-white'
-                                                                : 'bg-brand-soft text-brand-hover',
+                                                                ? 'bg-white'
+                                                                : 'bg-current opacity-60',
                                                         )}
-                                                    >
-                                                        {badge}
+                                                    />
+                                                    <span className="flex-1 truncate">
+                                                        {item.label}
                                                     </span>
-                                                )}
-                                            </>
-                                        ) : (
-                                            <span className="sr-only">
-                                                {label}
-                                            </span>
-                                        )}
-                                    </Link>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </div>
-            ))}
+                                                    {item.badge !==
+                                                        undefined && (
+                                                        <span
+                                                            className={cn(
+                                                                'rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums',
+                                                                isActive
+                                                                    ? 'bg-white/20 text-white'
+                                                                    : 'bg-brand-soft text-brand-hover',
+                                                            )}
+                                                        >
+                                                            {item.badge}
+                                                        </span>
+                                                    )}
+                                                </Link>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                );
+            })}
         </nav>
     );
 
@@ -403,10 +570,59 @@ export function StudentLayout({
                                 <RiMenuLine />
                             </Button>
 
-                            <div className="flex min-w-0 flex-col">
-                                <span className="text-xs font-medium text-ink-muted">
-                                    {resolvedSemester}
-                                </span>
+                            <div className="flex min-w-0 flex-col gap-1">
+                                <Breadcrumb>
+                                    <BreadcrumbList className="text-xs sm:gap-1.5">
+                                        {resolvedBreadcrumbs.map(
+                                            (entry, index) => {
+                                                const isLast =
+                                                    index ===
+                                                    resolvedBreadcrumbs.length -
+                                                        1;
+
+                                                return (
+                                                    <Fragment
+                                                        key={`${entry.label}-${index}`}
+                                                    >
+                                                        {index > 0 && (
+                                                            <BreadcrumbSeparator />
+                                                        )}
+                                                        <BreadcrumbItem>
+                                                            {isLast ? (
+                                                                <BreadcrumbPage>
+                                                                    {
+                                                                        entry.label
+                                                                    }
+                                                                </BreadcrumbPage>
+                                                            ) : entry.href ? (
+                                                                <BreadcrumbLink
+                                                                    asChild
+                                                                >
+                                                                    <Link
+                                                                        href={
+                                                                            entry.href
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            entry.label
+                                                                        }
+                                                                    </Link>
+                                                                </BreadcrumbLink>
+                                                            ) : (
+                                                                <span>
+                                                                    {
+                                                                        entry.label
+                                                                    }
+                                                                </span>
+                                                            )}
+                                                        </BreadcrumbItem>
+                                                    </Fragment>
+                                                );
+                                            },
+                                        )}
+                                    </BreadcrumbList>
+                                </Breadcrumb>
+
                                 <h1 className="truncate text-[clamp(1.25rem,2vw,1.625rem)] leading-tight font-semibold tracking-tight text-ink">
                                     {title}
                                 </h1>

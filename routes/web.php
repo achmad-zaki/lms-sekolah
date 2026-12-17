@@ -145,7 +145,8 @@ Route::prefix('guru')->name('guru.')->middleware(['auth', 'role:guru'])->group(f
 });
 
 Route::prefix('siswa')->name('siswa.')->middleware(['auth', 'role:siswa'])->group(function (): void {
-    Route::get('/', [PortalDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/', fn (Request $request): RedirectResponse => to_route('siswa.dashboard', $request->query()));
+    Route::get('/dashboard', [PortalDashboardController::class, 'index'])->name('dashboard');
     Route::get('/jadwal', [SiswaJadwalPelajaranController::class, 'index'])->name('jadwal.index');
     Route::get('/pengumuman', [SiswaPengumumanController::class, 'index'])->name('pengumuman.index');
     Route::post('/pengumuman/{pengumuman}/baca', [SiswaPengumumanController::class, 'markAsRead'])->name('pengumuman.baca');

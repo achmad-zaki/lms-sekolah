@@ -22,6 +22,7 @@ import {
     XAxis,
     YAxis,
 } from 'recharts';
+import { PortalEmptyState } from '@/components/portal/empty-state';
 import { StudentLayout } from '@/layouts/student-layout';
 import { cn } from '@/lib/utils';
 import { index as absensiIndex } from '@/routes/siswa/absensi';
@@ -325,10 +326,10 @@ export function StudentDashboard({
                         </div>
 
                         {gradeTrend.length === 0 ? (
-                            <p className="mt-4 rounded-xl bg-shell p-4 text-sm text-ink-muted">
-                                Belum ada nilai yang dipublikasikan untuk
-                                ditampilkan pada grafik.
-                            </p>
+                            <PortalEmptyState
+                                title="Belum ada nilai yang dipublikasikan."
+                                description="Grafik perkembangan nilai akan tampil otomatis setelah tugas atau kuis dinilai."
+                            />
                         ) : (
                             <div className="mt-4 h-56 w-full">
                                 <ResponsiveContainer width="100%" height="100%">
@@ -553,10 +554,10 @@ export function StudentDashboard({
 
                             {activeWorkTab === 'tugas' ? (
                                 upcomingTasks.length === 0 ? (
-                                    <p className="mt-4 rounded-xl bg-shell p-4 text-sm text-ink-muted">
-                                        Belum ada tugas yang dipublikasikan
-                                        pada kelas Anda.
-                                    </p>
+                                    <PortalEmptyState
+                                        title="Belum ada tugas pada kelas Anda."
+                                        description="Tugas baru dari guru akan muncul di sini."
+                                    />
                                 ) : (
                                     <ul className="mt-4 flex flex-col gap-3">
                                         {upcomingTasks.map((task) => {
@@ -626,10 +627,10 @@ export function StudentDashboard({
                                     </ul>
                                 )
                             ) : upcomingQuizzes.length === 0 ? (
-                                <p className="mt-4 rounded-xl bg-shell p-4 text-sm text-ink-muted">
-                                    Belum ada kuis yang dipublikasikan pada
-                                    kelas Anda.
-                                </p>
+                                <PortalEmptyState
+                                    title="Belum ada kuis atau ujian pada kelas Anda."
+                                    description="Kuis dan ujian yang dipublikasikan guru akan muncul di sini."
+                                />
                             ) : (
                                 <ul className="mt-4 flex flex-col gap-3">
                                     {upcomingQuizzes.map((quiz) => {
@@ -711,10 +712,10 @@ export function StudentDashboard({
                             </div>
 
                             {subjects.length === 0 ? (
-                                <p className="mt-4 rounded-xl bg-shell p-4 text-sm text-ink-muted">
-                                    Belum ada kelas dan mata pelajaran untuk
-                                    akun Anda pada semester aktif.
-                                </p>
+                                <PortalEmptyState
+                                    title="Belum ada mata pelajaran aktif."
+                                    description="Anda belum terdaftar pada kelas dan pengajaran di semester aktif."
+                                />
                             ) : (
                                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     {subjects.map((subject) => (
@@ -828,25 +829,24 @@ export function StudentDashboard({
                             </div>
 
                             {filteredSchedule.length === 0 ? (
-                                <div className="mt-4 rounded-xl bg-shell p-4 text-sm text-ink-muted">
-                                    <p>
-                                        Tidak ada jadwal pelajaran untuk hari
-                                        yang dipilih.
-                                    </p>
-                                    {selectedDay !== 'semua' &&
-                                        schedule.length > 0 && (
+                                <PortalEmptyState
+                                    title="Tidak ada jadwal pelajaran untuk hari yang dipilih."
+                                    description="Pilih hari lain atau tampilkan seluruh jadwal minggu ini."
+                                    action={
+                                        selectedDay !== 'semua' &&
+                                        schedule.length > 0 ? (
                                             <button
                                                 type="button"
                                                 onClick={() =>
                                                     setSelectedDay('semua')
                                                 }
-                                                className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-brand-hover underline"
+                                                className="mt-4 min-h-11 rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-hover"
                                             >
-                                                Tampilkan semua jadwal minggu
-                                                ini
+                                                Lihat Semua Jadwal
                                             </button>
-                                        )}
-                                </div>
+                                        ) : undefined
+                                    }
+                                />
                             ) : (
                                 <ul className="mt-4 flex flex-col gap-2.5">
                                     {filteredSchedule.map((slot) => (
@@ -953,9 +953,10 @@ export function StudentDashboard({
                             </div>
 
                             {recentAttendance.length === 0 ? (
-                                <p className="mt-4 rounded-xl bg-shell p-4 text-sm text-ink-muted">
-                                    Belum ada riwayat absensi yang tercatat.
-                                </p>
+                                <PortalEmptyState
+                                    title="Belum ada riwayat absensi yang tercatat."
+                                    description="Catatan kehadiran dari sesi absensi akan muncul di sini."
+                                />
                             ) : (
                                 <ul className="mt-4 flex flex-col gap-2">
                                     {recentAttendance.map((item) => (
@@ -1013,9 +1014,10 @@ export function StudentDashboard({
                             </div>
 
                             {announcements.length === 0 ? (
-                                <p className="mt-4 rounded-xl bg-shell p-4 text-sm text-ink-muted">
-                                    Belum ada pengumuman terbaru.
-                                </p>
+                                <PortalEmptyState
+                                    title="Belum ada pengumuman terbaru."
+                                    description="Informasi resmi dari sekolah maupun guru akan tampil di sini."
+                                />
                             ) : (
                                 <ul className="mt-4 flex flex-col gap-3">
                                     {announcements.map((item) => {

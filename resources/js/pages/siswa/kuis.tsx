@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { RiPlayLine, RiTimerLine } from '@remixicon/react';
+import { RiPlayLine } from '@remixicon/react';
+import { PortalEmptyState } from '@/components/portal/empty-state';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -181,15 +182,10 @@ export default function SiswaKuis({
                     </div>
 
                     {quizzes.length === 0 ? (
-                        <div className="rounded-2xl bg-shell p-8 text-center">
-                            <RiTimerLine
-                                className="mx-auto size-8 text-ink-muted"
-                                aria-hidden="true"
-                            />
-                            <p className="mt-2 text-sm font-medium text-ink">
-                                Belum ada kuis atau ujian yang dipublikasikan
-                            </p>
-                        </div>
+                        <PortalEmptyState
+                            title="Belum ada kuis atau ujian yang dipublikasikan."
+                            description="Kuis dan ujian yang dijadwalkan guru akan muncul di sini."
+                        />
                     ) : (
                         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             {quizzes.map((quiz) => {

@@ -447,7 +447,7 @@ export function LmsLayout({
                                     hasActiveItem ? 'page' : undefined
                                 }
                                 className={cn(
-                                    'flex min-h-11 items-center justify-center rounded-full px-2 py-2 text-sm font-medium transition-colors duration-150',
+                                    'flex min-h-11 items-center justify-center rounded-lg px-2 py-2 text-sm font-medium transition-colors duration-150',
                                     hasActiveItem
                                         ? 'bg-brand text-white shadow-xs'
                                         : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
@@ -474,7 +474,7 @@ export function LmsLayout({
                                 setOpenGroupId(group.id);
                             }}
                             className={cn(
-                                'flex min-h-11 items-center justify-center rounded-full px-2 py-2 text-sm font-medium transition-colors duration-150',
+                                'flex min-h-11 items-center justify-center rounded-lg px-2 py-2 text-sm font-medium transition-colors duration-150',
                                 hasActiveItem
                                     ? 'bg-brand-soft text-brand-hover'
                                     : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
@@ -501,7 +501,7 @@ export function LmsLayout({
                             onClick={onNavigate}
                             aria-current={isActive ? 'page' : undefined}
                             className={cn(
-                                'flex min-h-10 items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors duration-150',
+                                'flex min-h-10 items-center gap-3 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors duration-150',
                                 isActive
                                     ? 'bg-brand text-white shadow-xs'
                                     : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
@@ -527,7 +527,7 @@ export function LmsLayout({
                                 aria-expanded={isGroupOpen}
                                 aria-controls={listId}
                                 className={cn(
-                                    'flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-left text-sm font-medium transition-colors duration-150',
+                                    'flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3.5 py-2 text-left text-sm font-medium transition-colors duration-150',
                                     hasActiveItem
                                         ? 'text-ink'
                                         : 'text-ink-muted hover:bg-canvas hover:text-ink',
@@ -593,7 +593,7 @@ export function LmsLayout({
                                                             : undefined
                                                     }
                                                     className={cn(
-                                                        'flex min-h-9 items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm font-medium transition-colors duration-150 focus-visible:-outline-offset-2 focus-visible:outline-current',
+                                                        'flex min-h-9 items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 focus-visible:-outline-offset-2 focus-visible:outline-current',
                                                         isActive
                                                             ? 'bg-brand text-white shadow-xs'
                                                             : 'text-ink-muted hover:bg-canvas hover:text-ink active:bg-brand-soft/70',
@@ -846,7 +846,7 @@ export function LmsLayout({
                         id="main-content"
                         tabIndex={-1}
                         aria-busy={isLoading}
-                        className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-canvas p-3.5 sm:p-5 md:rounded-t-[24px] lg:p-6"
+                        className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-canvas p-3.5 sm:p-5 md:rounded-[24px] lg:mb-5 lg:p-6"
                     >
                         {networkError && (
                             <div

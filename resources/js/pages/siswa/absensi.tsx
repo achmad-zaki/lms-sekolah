@@ -6,6 +6,7 @@ import {
 } from '@remixicon/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import { PortalEmptyState } from '@/components/portal/empty-state';
 import { QrScannerDialog } from '@/components/portal/qr-scanner-dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -236,9 +237,10 @@ export default function SiswaAbsensi({
                         Sesi Absensi Sedang Aktif
                     </h2>
                     {activeSessions.length === 0 ? (
-                        <p className="mt-3 rounded-xl bg-shell p-4 text-sm text-ink-muted">
-                            Tidak ada sesi absensi yang sedang dibuka saat ini.
-                        </p>
+                        <PortalEmptyState
+                            title="Tidak ada sesi absensi yang sedang dibuka saat ini."
+                            description="Sesi absensi yang dibuka oleh guru akan tampil di sini untuk scan QR atau pengajuan izin."
+                        />
                     ) : (
                         <ul className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
                             {activeSessions.map((session) => (
@@ -346,9 +348,10 @@ export default function SiswaAbsensi({
                     </div>
 
                     {records.length === 0 ? (
-                        <p className="mt-4 rounded-xl bg-shell p-4 text-sm text-ink-muted">
-                            Belum ada riwayat absensi untuk filter yang dipilih.
-                        </p>
+                        <PortalEmptyState
+                            title="Belum ada riwayat absensi untuk filter yang dipilih."
+                            description="Catatan kehadiran Anda akan muncul di sini setelah mengikuti sesi kelas."
+                        />
                     ) : (
                         <ul className="mt-4 space-y-2.5">
                             {records.map((record) => (

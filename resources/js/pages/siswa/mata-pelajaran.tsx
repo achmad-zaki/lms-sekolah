@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
-import { RiArrowRightLine, RiBookOpenLine } from '@remixicon/react';
+import { RiArrowRightLine } from '@remixicon/react';
+import { PortalEmptyState } from '@/components/portal/empty-state';
 import { StudentLayout } from '@/layouts/student-layout';
 import { show as siswaClass } from '@/routes/siswa/kelas';
 
@@ -30,18 +31,12 @@ export default function SiswaMataPelajaran({
 
             <div className="flex flex-col gap-4 lg:gap-5">
                 {subjects.length === 0 ? (
-                    <section className="rounded-[20px] border border-border-subtle bg-card p-8 text-center">
-                        <RiBookOpenLine
-                            className="mx-auto size-8 text-ink-muted"
-                            aria-hidden="true"
+                    <section className="rounded-[20px] border border-border-subtle bg-card p-5">
+                        <PortalEmptyState
+                            className="mt-0"
+                            title="Belum ada mata pelajaran aktif."
+                            description="Anda belum terdaftar pada kelas dan pengajaran di semester aktif."
                         />
-                        <h2 className="mt-2 text-base font-bold text-ink">
-                            Belum Ada Mata Pelajaran
-                        </h2>
-                        <p className="mt-1 text-xs text-ink-muted">
-                            Anda belum terdaftar pada kelas dan pengajaran di
-                            semester aktif.
-                        </p>
                     </section>
                 ) : (
                     <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
